@@ -20,23 +20,24 @@ class Auth extends BaseController
         $nim = $this->request->getPost('nim');
         $password = $this->request->getPost('password');
 
-        $apiModel = new ApiModel();
+        $apiModel = new \App\Models\ApiModel();
 
         // 1. Minta Token ke Kampus
-        $result = $apiModel->getToken($nim, $password);
+        $result = $apiModel->login($nim, $password);
 
         if (isset($result['access_token'])) {
-            // LOGIN SUKSES
+            // LOGIN SUKSES! 
+            // Simpan Token Sakti ke Session biar bisa dipake di Dashboard
             session()->set([
                 'is_logged_in' => true,
                 'nim'          => $nim,
-                'token_kampus' => $result['access_token'] // Simpen tokennya!
+                'token_kampus' => $result['access_token'] // <--- INI HARTA KARUNNYA
             ]);
 
             return redirect()->to('/dashboard');
         } else {
             // LOGIN GAGAL
-            return redirect()->back()->with('error', 'NIM atau Password Salah (Cek Kampus)');
+            return redirect()->back()->with('error', 'NIM atau Password Salah (Atau Server Kampus Down)');
         }
     }
 

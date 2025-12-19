@@ -5,7 +5,17 @@ use CodeIgniter\Router\RouteCollection;
 /**
  * @var RouteCollection $routes
  */
+// Halaman Utama langsung ke Login
 $routes->get('/', 'Auth::login');
-$routes->get('/dashboard', 'Dashboard::index');
+
+// Tambahin ini biar alamat /auth/login dikenali
+$routes->get('/auth/login', 'Auth::login');
+
+// Proses Login (POST)
 $routes->post('/auth/process_login', 'Auth::process_login');
+
+// Dashboard
+$routes->get('/dashboard', 'Dashboard::index');
+
+// Logout
 $routes->get('/auth/logout', 'Auth::logout');

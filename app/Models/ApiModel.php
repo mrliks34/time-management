@@ -60,23 +60,27 @@ class ApiModel
         return [];
     }
 
-    // Fungsi Login buat minta Token (Gaya Native CURL)
     public function login($nim, $password)
     {
         $curl = curl_init();
 
-        // Data yang diminta server kampus (sesuai bocoran Postman lu)
+        // 1. Cookie Browser (PENTING: Pake kutip SATU '...' biar simbol $ aman)
+        $cookie = '_ga_2JGVLTYM4B=GS2.1.s1761224936$o5$g1$t1761224960$j36$l0$h0; _ga=GA1.1.1812101842.1761138631; auth.strategy=local; auth._token.local=false; auth._token_expiration.local=false; auth._refresh_token.local=false; auth._refresh_token_expiration.local=false';
+
         $postData = [
             "client_id"   => "web",
             "grant_type"  => "password",
             "password"    => $password,
             "username"    => $nim,
             "target_role" => "ROLE_MAHASISWA",
-            "college_id"  => "041105" // ID Kampus lu (Jangan diubah)
+            "college_id"  => "041105",
+            "scope"       => ["*:*"]
         ];
 
         curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://mahasiswa.lms.uym.ac.id/access_token',
+            // KOREKSI 1: URL Login ternyata gak pake /lms/ (Sesuai Raw Header)
+            CURLOPT_URL => 'https://mahasiswa.lms.uym.ac.id/v2/access_token',
+
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
@@ -84,10 +88,17 @@ class ApiModel
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'POST',
             CURLOPT_POSTFIELDS => json_encode($postData),
+
+            // KOREKSI 2: Header harus MIRIP PERSIS sama Firefox
             CURLOPT_HTTPHEADER => array(
-                'Content-Type: application/json'
+                'Content-Type: application/json',
+                'college-id: 041105', // <--- INI DIA YANG BENAR (Pake Strip)
+                'Origin: https://mahasiswa.lms.uym.ac.id', // Pura-pura dari web resmi
+                'Referer: https://mahasiswa.lms.uym.ac.id/', // Pura-pura dari web resmi
+                'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0',
+                'Cookie: ' . $cookie
             ),
-            // Obat Anti Error SSL XAMPP
+
             CURLOPT_SSL_VERIFYHOST => 0,
             CURLOPT_SSL_VERIFYPEER => 0,
         ));
@@ -96,11 +107,14 @@ class ApiModel
         $httpcode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
 
-        // Kalau Login Sukses (Kode 200)
-        if ($httpcode == 200) {
-            return json_decode($response, true);
+        // Debugging
+        if ($httpcode != 200) {
+            echo "Login Gagal! Status: " . $httpcode . "<br>";
+            echo "Pesan: ";
+            var_dump($response);
+            die();
         }
 
-        return null; // Gagal login
+        return json_decode($response, true);
     }
 }
