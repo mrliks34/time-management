@@ -19,3 +19,7 @@ $routes->get('/dashboard', 'Dashboard::index');
 
 // Logout
 $routes->get('/auth/logout', 'Auth::logout');
+
+$routes->get('/aktivitas/create', 'Aktivitas::create');
+$routes->post('/aktivitas/store', 'Aktivitas::store');
+$routes->get('/aktivitas/delete/(:num)', 'Aktivitas::delete/$1');

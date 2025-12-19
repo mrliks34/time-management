@@ -159,7 +159,7 @@
                 <div class="mobile-header p-3 bg-white mb-3 shadow-sm d-flex justify-content-between align-items-center rounded-bottom">
                     <div>
                         <h6 class="text-muted mb-0">Halo,</h6>
-                        <h4 class="fw-bold"><?= explode(' ', $cv['nama'])[0] ?> 👋</h4>
+                        <h4 class="fw-bold text-dark mb-0"><?= $cv['nama'] ?? 'Mahasiswa' ?> 👋</h4>
                     </div>
                     <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . $cv['nama'] ?>" class="rounded-circle border" width="50">
                 </div>
@@ -205,31 +205,40 @@
                     <small class="text-muted">Centang untuk selesai</small>
                 </div>
 
-                <div id="taskList">
+                <div id="taskList" class="pb-5">
                     <?php if (empty($tugas)): ?>
                         <div class="text-center py-5">
                             <p class="text-muted">Tidak ada tugas aktif.</p>
                         </div>
                     <?php else: ?>
-                        <?php foreach ($tugas as $index => $t): ?>
+                        <?php foreach ($tugas as $t): ?>
                             <?php
-                            $judul = $t['judul'] ?? 'Tanpa Judul';
-                            $matkul = $t['pertemuan']['id_mata_kuliah'] ?? 'Umum';
-                            $waktu = isset($t['waktu_selesai']) ? date('d M, H:i', strtotime($t['waktu_selesai'])) : '-';
+                            $waktu = date('d M, H:i', strtotime($t['waktu']));
+
+                            // Warna Badge: Merah (API), Biru (Manual)
+                            $badgeClass = ($t['jenis'] == 'API') ? 'bg-danger bg-opacity-10 text-danger' : 'bg-primary bg-opacity-10 text-primary';
+                            $badgeIcon  = ($t['jenis'] == 'API') ? 'fa-university' : 'fa-user-clock';
                             ?>
 
-                            <div class="task-card d-flex align-items-center task-item" data-title="<?= strtolower($judul) ?>">
-
+                            <div class="task-card d-flex align-items-center task-item" data-title="<?= strtolower($t['judul']) ?>">
                                 <div class="me-3">
                                     <input class="form-check-input task-checkbox" type="checkbox" onchange="updateProgress(this)">
                                 </div>
-
                                 <div class="flex-grow-1">
-                                    <h6 class="fw-bold mb-1 text-dark"><?= $judul ?></h6>
-                                    <small class="text-muted"><i class="fas fa-book me-1"></i> <?= $matkul ?></small>
+                                    <h6 class="fw-bold mb-1 text-dark"><?= $t['judul'] ?></h6>
+
+                                    <small class="text-muted d-block">
+                                        <i class="<?= $badgeIcon ?> me-1"></i> <?= $t['matkul'] ?>
+                                    </small>
                                 </div>
                                 <div class="text-end ms-2">
-                                    <span class="badge bg-warning text-dark rounded-pill" style="font-size: 10px;"><?= $waktu ?></span>
+                                    <span class="badge <?= $badgeClass ?> rounded-pill px-3 py-2">
+                                        <?= $waktu ?>
+                                    </span>
+
+                                    <?php if ($t['jenis'] == 'MANUAL'): ?>
+                                        <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="text-danger ms-2 small" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>
@@ -246,9 +255,18 @@
 
     <div class="bottom-nav shadow-lg">
         <a href="#" class="nav-item active"><i class="fas fa-home"></i></a>
+
         <a href="#" class="nav-item"><i class="fas fa-calendar-alt"></i></a>
+
+        <a href="<?= base_url('aktivitas/create') ?>" class="nav-item">
+            <i class="fas fa-plus-circle text-primary" style="font-size: 45px; margin-top: -15px; filter: drop-shadow(0 4px 5px rgba(13, 110, 253, 0.3));"></i>
+        </a>
+
         <a href="#" class="nav-item"><i class="fas fa-bell"></i></a>
-        <a href="<?= base_url('auth/logout') ?>" class="nav-item text-danger"><i class="fas fa-sign-out-alt"></i></a>
+
+        <a href="<?= base_url('auth/logout') ?>" class="nav-item text-danger">
+            <i class="fas fa-sign-out-alt"></i>
+        </a>
     </div>
 
     <script>

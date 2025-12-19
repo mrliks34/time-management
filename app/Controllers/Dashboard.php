@@ -3,74 +3,82 @@
 namespace App\Controllers;
 
 use App\Models\ApiModel;
-use App\Models\CvModel; // Load model database
+use App\Models\CvModel;
+use App\Models\AktivitasModel; // Panggil model aktivitas
 
 class Dashboard extends BaseController
 {
     public function index()
     {
-        // 1. Siapkan Model
         $apiModel = new ApiModel();
         $cvModel  = new CvModel();
+        $aktivitasModel = new AktivitasModel();
 
-        // 2. Tentukan NIM siapa yang mau ditampilkan?
+        // 1. Cek Login & Ambil CV
         if (session()->get('is_logged_in')) {
-            // Kalo Login: Pake NIM User
             $nimTarget = session()->get('nim');
             $token = session()->get('token_kampus');
-
-            // Tarik Tugas (Hanya kalau login)
             $raw_tugas = $apiModel->getTugas($token);
-            $tugas = $this->filterTugas($raw_tugas); // (Fungsi filter dipisah biar rapi)
 
+            // Ambil Aktivitas Manual dari Database
+            $manual_tugas = $aktivitasModel->where('nim', $nimTarget)->findAll();
         } else {
-            // Kalo Belum Login (Public View): Pake NIM OWNER (Lu)
-            $nimTarget = '23050904'; // Hardcode NIM lu cuma disini sebagai default
-            $tugas = []; // Gak nampilin tugas kalo gak login
+            $nimTarget = '23050904'; // Default Owner
+            $raw_tugas = [];
+            $manual_tugas = [];
         }
 
-        // 3. AMBIL CV DARI DATABASE (Aman & Bisa Diedit!)
-        $data_cv = $cvModel->where('nim', $nimTarget)->first();
+        // 2. GABUNGKAN DATA API + MANUAL
+        // Kita ubah format data manual biar mirip data API supaya bisa diloop bareng
+        $final_tugas = [];
 
-        // Jaga-jaga kalo database kosong banget (belum di-seed)
-        if (!$data_cv) {
-            $data_cv = [
-                'nama' => 'User Belum Terdaftar',
-                'nim' => $nimTarget,
-                'foto' => 'https://via.placeholder.com/150',
-                'deskripsi' => 'Data belum tersedia di database.'
-            ];
-        }
-
-        // 4. Hitung Statistik Sederhana
-        $stats = [
-            'total'  => count($tugas),
-            'persen' => 60 // Nanti kita bikin dinamis
-        ];
-
-        $data = [
-            'tugas' => $tugas,
-            'cv'    => $data_cv,
-            'stats' => $stats,
-            'notif_count' => 0 // Nanti diisi logika deadline
-        ];
-
-        return view('dashboard_view', $data);
-    }
-
-    // Fungsi Helper buat Filter Tugas
-    private function filterTugas($raw_tugas)
-    {
-        $aktif = [];
+        // A. Masukkan Tugas API (Difilter yg aktif aja)
         if (!empty($raw_tugas)) {
             foreach ($raw_tugas as $t) {
-                if (isset($t['waktu_selesai'])) {
-                    if (strtotime($t['waktu_selesai']) > time()) {
-                        $aktif[] = $t;
-                    }
+                if (isset($t['waktu_selesai']) && strtotime($t['waktu_selesai']) > time()) {
+                    $final_tugas[] = [
+                        'jenis'  => 'API', // Penanda ini dari Kampus
+                        'judul'  => $t['judul'],
+                        // COBA CARI NAMA MATKUL: Cek berbagai kemungkinan key array
+                        'matkul' => $t['pertemuan']['nama_mata_kuliah'] ?? $t['pertemuan']['nama_resmi'] ?? $t['pertemuan']['id_mata_kuliah'] ?? 'Umum',
+                        'waktu'  => $t['waktu_selesai'],
+                        'id'     => $t['id']
+                    ];
                 }
             }
         }
-        return $aktif;
+
+        // B. Masukkan Tugas Manual
+        foreach ($manual_tugas as $m) {
+            $final_tugas[] = [
+                'jenis'  => 'MANUAL', // Penanda ini Manual
+                'judul'  => $m['nama_aktivitas'],
+                'matkul' => 'Aktivitas Pribadi',
+                'waktu'  => $m['tanggal'] . ' ' . $m['jam'], // Gabung tgl & jam
+                'id'     => $m['id']
+            ];
+        }
+
+        // C. Sorting berdasarkan Deadline Terdekat
+        usort($final_tugas, function ($a, $b) {
+            return strtotime($a['waktu']) - strtotime($b['waktu']);
+        });
+
+        // 3. Ambil CV
+        $data_cv = $cvModel->where('nim', $nimTarget)->first();
+        if (!$data_cv) {
+            $data_cv = ['nama' => 'User', 'nim' => $nimTarget, 'foto' => null];
+        }
+
+        // 4. Hitung Statistik
+        $stats = ['persen' => 60]; // Dummy dulu
+
+        $data = [
+            'tugas' => $final_tugas,
+            'cv'    => $data_cv,
+            'stats' => $stats
+        ];
+
+        return view('dashboard_view', $data);
     }
 }
