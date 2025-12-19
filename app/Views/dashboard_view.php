@@ -205,39 +205,35 @@
                     <small class="text-muted">Centang untuk selesai</small>
                 </div>
 
-                <div id="taskList" class="pb-5">
+                <div id="taskList" class="pb-3">
                     <?php if (empty($tugas)): ?>
                         <div class="text-center py-5">
-                            <p class="text-muted">Tidak ada tugas aktif.</p>
+                            <p class="text-muted">Hore! Tidak ada tugas aktif.</p>
                         </div>
                     <?php else: ?>
                         <?php foreach ($tugas as $t): ?>
                             <?php
+                            $badgeClass = ($t['jenis'] == 'API') ? 'bg-danger bg-opacity-10 text-danger' : 'bg-primary bg-opacity-10 text-primary';
                             $waktu = date('d M, H:i', strtotime($t['waktu']));
 
-                            // Warna Badge: Merah (API), Biru (Manual)
-                            $badgeClass = ($t['jenis'] == 'API') ? 'bg-danger bg-opacity-10 text-danger' : 'bg-primary bg-opacity-10 text-primary';
-                            $badgeIcon  = ($t['jenis'] == 'API') ? 'fa-university' : 'fa-user-clock';
+                            // Logika Auto Checklist
+                            $checkedAttr = $t['is_done'] ? 'checked' : '';
+                            $completedClass = $t['is_done'] ? 'completed' : '';
                             ?>
-
-                            <div class="task-card d-flex align-items-center task-item" data-title="<?= strtolower($t['judul']) ?>">
+                            <div class="task-card d-flex align-items-center task-item <?= $completedClass ?>" data-title="<?= strtolower($t['judul']) ?>">
                                 <div class="me-3">
-                                    <input class="form-check-input task-checkbox" type="checkbox" onchange="updateProgress(this)">
+                                    <input class="form-check-input task-checkbox" type="checkbox" onchange="updateProgress(this)" <?= $checkedAttr ?>>
                                 </div>
                                 <div class="flex-grow-1">
                                     <h6 class="fw-bold mb-1 text-dark"><?= $t['judul'] ?></h6>
-
-                                    <small class="text-muted d-block">
-                                        <i class="<?= $badgeIcon ?> me-1"></i> <?= $t['matkul'] ?>
+                                    <small class="text-muted d-block fw-bold" style="font-size: 0.85rem;">
+                                        <i class="fas fa-book-open me-1 text-secondary"></i> <?= $t['matkul'] ?>
                                     </small>
                                 </div>
                                 <div class="text-end ms-2">
-                                    <span class="badge <?= $badgeClass ?> rounded-pill px-3 py-2">
-                                        <?= $waktu ?>
-                                    </span>
-
+                                    <span class="badge <?= $badgeClass ?> rounded-pill px-3 py-2"><?= $waktu ?></span>
                                     <?php if ($t['jenis'] == 'MANUAL'): ?>
-                                        <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="text-danger ms-2 small" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>
+                                        <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="text-danger ms-2" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -245,9 +241,31 @@
                     <?php endif; ?>
                 </div>
 
-                <button class="btn btn-dark w-100 py-3 rounded-pill shadow mt-3 fw-bold d-block d-lg-none">
-                    <i class="fas fa-plus me-2"></i> Tambah Tugas
-                </button>
+                <?php if ($pager['total_pages'] > 1): ?>
+                    <div class="d-flex justify-content-between align-items-center mb-4 px-2">
+                        <?php if ($pager['has_prev']): ?>
+                            <a href="?page=<?= $pager['current_page'] - 1 ?>" class="btn btn-outline-primary rounded-pill px-4 btn-sm fw-bold">
+                                <i class="fas fa-arrow-left me-1"></i> Prev
+                            </a>
+                        <?php else: ?>
+                            <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm" disabled>Prev</button>
+                        <?php endif; ?>
+
+                        <span class="text-muted small fw-bold">Halaman <?= $pager['current_page'] ?> dari <?= $pager['total_pages'] ?></span>
+
+                        <?php if ($pager['has_next']): ?>
+                            <a href="?page=<?= $pager['current_page'] + 1 ?>" class="btn btn-primary rounded-pill px-4 btn-sm fw-bold shadow-sm">
+                                Next <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        <?php else: ?>
+                            <button class="btn btn-outline-secondary rounded-pill px-4 btn-sm" disabled>Next</button>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <a href="<?= base_url('aktivitas/create') ?>" class="btn btn-primary w-100 py-3 rounded-pill shadow mt-3 fw-bold text-white">
+                    <i class="fas fa-plus me-2"></i> Tambah Tugas Baru
+                </a>
             </div>
 
         </div>

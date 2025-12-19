@@ -4,7 +4,7 @@ namespace App\Controllers;
 
 use App\Models\ApiModel;
 use App\Models\CvModel;
-use App\Models\AktivitasModel; // Panggil model aktivitas
+use App\Models\AktivitasModel;
 
 class Dashboard extends BaseController
 {
@@ -13,70 +13,132 @@ class Dashboard extends BaseController
         $apiModel = new ApiModel();
         $cvModel  = new CvModel();
         $aktivitasModel = new AktivitasModel();
+        $request = \Config\Services::request();
 
-        // 1. Cek Login & Ambil CV
+        // 1. KAMUS MATKUL BACKUP (Jaga-jaga kalau JSON error)
+        $kamus_matkul = [
+            'IKM501' => 'Pemrograman SQL',
+            'IKM502' => 'Inovasi Produk Perangkat Lunak',
+            'IKM503' => 'Desain UI/UX',
+            'IKM504' => 'Pemrograman Web',
+            'IKM506' => 'Internet of Things',
+        ];
+
+        // 2. AMBIL DATA
         if (session()->get('is_logged_in')) {
             $nimTarget = session()->get('nim');
             $token = session()->get('token_kampus');
             $raw_tugas = $apiModel->getTugas($token);
-
-            // Ambil Aktivitas Manual dari Database
             $manual_tugas = $aktivitasModel->where('nim', $nimTarget)->findAll();
         } else {
-            $nimTarget = '23050904'; // Default Owner
+            $nimTarget = '23050904';
             $raw_tugas = [];
             $manual_tugas = [];
         }
 
-        // 2. GABUNGKAN DATA API + MANUAL
-        // Kita ubah format data manual biar mirip data API supaya bisa diloop bareng
+        // 3. PROSES DATA (FILTER & MAPPING)
         $final_tugas = [];
+        $sekarang = time();
 
-        // A. Masukkan Tugas API (Difilter yg aktif aja)
         if (!empty($raw_tugas)) {
             foreach ($raw_tugas as $t) {
-                if (isset($t['waktu_selesai']) && strtotime($t['waktu_selesai']) > time()) {
-                    $final_tugas[] = [
-                        'jenis'  => 'API', // Penanda ini dari Kampus
-                        'judul'  => $t['judul'],
-                        // COBA CARI NAMA MATKUL: Cek berbagai kemungkinan key array
-                        'matkul' => $t['pertemuan']['nama_mata_kuliah'] ?? $t['pertemuan']['nama_resmi'] ?? $t['pertemuan']['id_mata_kuliah'] ?? 'Umum',
-                        'waktu'  => $t['waktu_selesai'],
-                        'id'     => $t['id']
-                    ];
+
+                // A. LOGIKA AUTO-CHECKLIST (Dari JSON Kamu)
+                // Kalau jumlah_pengumpulan > 0, berarti sudah submit
+                $sudah_kumpul = isset($t['jumlah_pengumpulan']) && $t['jumlah_pengumpulan'] > 0;
+                $sudah_dinilai = isset($t['jumlah_dinilai']) && $t['jumlah_dinilai'] > 0;
+                $is_done = $sudah_kumpul || $sudah_dinilai;
+
+                // B. FILTER BASI (Hanya Tampil yang Belum Lewat Deadline)
+                if (isset($t['waktu_selesai'])) {
+                    $deadline = strtotime($t['waktu_selesai']);
+                    // Kalau deadline lewat TAPI belum dikerjain -> HILANGKAN
+                    // Kalau deadline lewat TAPI sudah dikerjain -> HILANGKAN JUGA (Biar bersih)
+                    // Jadi intinya: Tampilkan cuma yang MASA DEPAN.
+                    if ($deadline < $sekarang) {
+                        continue;
+                    }
                 }
+
+                // C. AMBIL NAMA MATKUL (Jalur JSON Raw Kamu)
+                // Jalur Utama: t -> kelas_kuliah -> mata_kuliah -> nama
+                $nama_api = $t['kelas_kuliah']['mata_kuliah']['nama']
+                    ?? $t['mata_kuliah']['nama'] // Jalur alternatif
+                    ?? null;
+
+                $kode = $t['kelas_kuliah']['mata_kuliah']['kode']
+                    ?? $t['id_mata_kuliah']
+                    ?? 'UMUM';
+
+                // Prioritas: API -> Kamus -> Kode
+                $nama_matkul_final = $nama_api ?? $kamus_matkul[$kode] ?? $kode;
+
+                $final_tugas[] = [
+                    'jenis'   => 'API',
+                    'judul'   => $t['judul'],
+                    'matkul'  => $nama_matkul_final, // <-- INI PASTI BENAR SEKARANG
+                    'waktu'   => $t['waktu_selesai'] ?? date('Y-m-d H:i:s', strtotime('+7 days')),
+                    'id'      => $t['id'],
+                    'is_done' => $is_done // Status Checklist Otomatis
+                ];
             }
         }
 
-        // B. Masukkan Tugas Manual
+        // Masukkan Tugas Manual
         foreach ($manual_tugas as $m) {
+            $waktu_manual = $m['tanggal'] . ' ' . $m['jam'];
+            if (strtotime($waktu_manual) < $sekarang) continue;
+
             $final_tugas[] = [
-                'jenis'  => 'MANUAL', // Penanda ini Manual
-                'judul'  => $m['nama_aktivitas'],
-                'matkul' => 'Aktivitas Pribadi',
-                'waktu'  => $m['tanggal'] . ' ' . $m['jam'], // Gabung tgl & jam
-                'id'     => $m['id']
+                'jenis'   => 'MANUAL',
+                'judul'   => $m['nama_aktivitas'],
+                'matkul'  => 'Kegiatan Pribadi',
+                'waktu'   => $waktu_manual,
+                'id'      => $m['id'],
+                'is_done' => false
             ];
         }
 
-        // C. Sorting berdasarkan Deadline Terdekat
+        // 4. SORTING (Deadline Terdekat di Atas)
         usort($final_tugas, function ($a, $b) {
             return strtotime($a['waktu']) - strtotime($b['waktu']);
         });
 
-        // 3. Ambil CV
-        $data_cv = $cvModel->where('nim', $nimTarget)->first();
-        if (!$data_cv) {
-            $data_cv = ['nama' => 'User', 'nim' => $nimTarget, 'foto' => null];
-        }
+        // 5. PAGINATION (Limit 5 per Halaman)
+        $page = $request->getVar('page') ? (int)$request->getVar('page') : 1;
+        $perPage = 5; // Batas 5 tugas
+        $total = count($final_tugas);
+        $offset = ($page - 1) * $perPage;
 
-        // 4. Hitung Statistik
-        $stats = ['persen' => 60]; // Dummy dulu
+        // Potong Data
+        $tugas_tampil = array_slice($final_tugas, $offset, $perPage);
+
+        $pager_info = [
+            'current_page' => $page,
+            'total_pages'  => ceil($total / $perPage),
+            'has_next'     => ($offset + $perPage) < $total,
+            'has_prev'     => $page > 1
+        ];
+
+        // 6. Data Pelengkap
+        $data_cv = $cvModel->where('nim', $nimTarget)->first();
+
+        // Hitung tugas selesai buat Chart
+        $total_mingguan = 0;
+        $selesai_mingguan = 0;
+        foreach ($final_tugas as $ft) {
+            if ((strtotime($ft['waktu']) - $sekarang) < 604800) {
+                $total_mingguan++;
+                if ($ft['is_done']) $selesai_mingguan++;
+            }
+        }
+        $persen = ($total_mingguan > 0) ? round(($selesai_mingguan / $total_mingguan) * 100) : 0;
 
         $data = [
-            'tugas' => $final_tugas,
-            'cv'    => $data_cv,
-            'stats' => $stats
+            'tugas' => $tugas_tampil,
+            'pager' => $pager_info,
+            'cv'    => $data_cv ?? ['nama' => 'Mahasiswa', 'nim' => $nimTarget, 'foto' => null],
+            'stats' => ['persen' => $persen]
         ];
 
         return view('dashboard_view', $data);
