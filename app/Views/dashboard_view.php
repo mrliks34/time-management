@@ -3,170 +3,297 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Tugas Akhir</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dashboard Mahasiswa</title>
 
     <link href="<?= base_url('assets/css/bootstrap.min.css') ?>" rel="stylesheet">
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
         body {
-            background-color: #f4f6f9;
+            background-color: #f4f7f6;
+            font-family: 'Poppins', sans-serif;
         }
 
-        .card-profile {
-            border-top: 4px solid #0d6efd;
+        /* --- GAYA KHUSUS AGAR BAGUS DI PC & HP --- */
+        .main-container {
+            max-width: 1200px;
+            /* Di PC lebar */
+            margin: 0 auto;
+            padding-bottom: 80px;
         }
 
-        /* Efek Hover di Card Tugas */
-        .tugas-item {
-            transition: transform 0.2s, box-shadow 0.2s;
+        @media (max-width: 768px) {
+            .main-container {
+                max-width: 100%;
+                /* Di HP Full */
+                padding: 0;
+            }
+
+            .desktop-only {
+                display: none !important;
+            }
+
+            /* Sembunyikan elemen PC di HP */
+            .card-profile-pc {
+                display: none;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .mobile-header {
+                display: none;
+            }
+
+            /* Sembunyikan header HP di PC */
+            .bottom-nav {
+                display: none !important;
+            }
+
+            /* Sembunyikan nav bawah di PC */
+            body {
+                padding-top: 40px;
+            }
+        }
+
+        /* CARD TUGAS */
+        .task-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 5px solid #0d6efd;
+            /* Aksen biru */
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s;
             cursor: pointer;
-            border: none;
         }
 
-        .tugas-item:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        .task-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
         }
 
-        .deadline-box {
-            font-size: 0.75rem;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+        /* Efek saat tugas diceklis */
+        .task-card.completed {
+            background-color: #f8f9fa;
+            border-left-color: #198754;
+            /* Jadi Hijau */
+            opacity: 0.7;
         }
 
-        .text-matkul {
-            font-size: 0.85rem;
-            color: #6c757d;
-            font-weight: 500;
+        .task-card.completed h6 {
+            text-decoration: line-through;
+            color: #aaa;
         }
 
-        .avatar-box {
-            width: 100px;
-            height: 100px;
-            object-fit: cover;
+        /* CHECKBOX CUSTOM */
+        .form-check-input {
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            border: 2px solid #ccc;
+        }
+
+        .form-check-input:checked {
+            background-color: #198754;
+            border-color: #198754;
+        }
+
+        /* CHART */
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            max-height: 150px;
+        }
+
+        .circle-bg {
+            fill: none;
+            stroke: #eee;
+            stroke-width: 3.8;
+        }
+
+        .circle {
+            fill: none;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.6s ease;
+            /* Animasi Gerak */
+            stroke: #4e73df;
+        }
+
+        /* BOTTOM NAV (HP Only) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #fff;
+            padding: 12px 0;
+            display: flex;
+            justify-content: space-around;
+            border-top: 1px solid #eee;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            color: #ccc;
+            font-size: 22px;
+            position: relative;
+        }
+
+        .nav-item.active {
+            color: #0d6efd;
         }
     </style>
 </head>
 
 <body>
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4 shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="#">
-                <i class="fas fa-graduation-cap me-2"></i>Portal Mahasiswa
-            </a>
-            <span class="navbar-text text-white small">
-                <?= date('d M Y') ?>
-            </span>
-        </div>
-    </nav>
-
-    <div class="container">
+    <div class="container main-container">
         <div class="row">
 
             <div class="col-lg-4 mb-4">
-                <div class="card card-profile shadow-sm h-100">
-                    <div class="card-body text-center p-4">
-                        <img src="<?= $cv['foto'] ?>" class="rounded-circle mb-3 border border-3 border-light shadow-sm avatar-box">
 
-                        <h5 class="fw-bold mb-1"><?= $cv['nama'] ?></h5>
-                        <p class="text-muted small mb-2"><?= $cv['nim'] ?></p>
-                        <span class="badge bg-primary bg-opacity-10 text-primary mb-3"><?= $cv['role'] ?></span>
+                <div class="mobile-header p-3 bg-white mb-3 shadow-sm d-flex justify-content-between align-items-center rounded-bottom">
+                    <div>
+                        <h6 class="text-muted mb-0">Halo,</h6>
+                        <h4 class="fw-bold"><?= explode(' ', $cv['nama'])[0] ?> 👋</h4>
+                    </div>
+                    <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . $cv['nama'] ?>" class="rounded-circle border" width="50">
+                </div>
 
-                        <div class="text-start bg-light p-3 rounded mb-3">
-                            <small class="text-muted d-block fw-bold mb-1">Tentang Saya:</small>
-                            <p class="small mb-0 text-secondary"><?= $cv['desc'] ?></p>
-                        </div>
+                <div class="card border-0 shadow-sm mb-4 card-profile-pc text-center p-4">
+                    <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . $cv['nama'] ?>" class="rounded-circle mx-auto mb-3 border border-3" width="100">
+                    <h5 class="fw-bold"><?= $cv['nama'] ?></h5>
+                    <p class="text-muted mb-2"><?= $cv['role'] ?? 'Mahasiswa' ?></p>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary btn-sm">Edit Profil</button>
+                        <a href="<?= base_url('auth/logout') ?>" class="btn btn-danger btn-sm">Logout</a>
+                    </div>
+                </div>
 
-                        <div class="d-grid gap-2">
-                            <button class="btn btn-primary btn-sm"><i class="fas fa-edit me-1"></i> Edit CV</button>
-                            <button class="btn btn-outline-danger btn-sm">Logout</button>
+                <div class="card border-0 shadow-sm" style="border-radius: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="card-body text-white p-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="fw-bold mb-1">Minggu Ini</h5>
+                                <small class="text-white-50">Tugas Selesai</small>
+                                <h2 class="mt-2 mb-0" id="progressText">0%</h2>
+                            </div>
+                            <div style="width: 90px;">
+                                <svg viewBox="0 0 36 36" class="circular-chart">
+                                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    <path id="progressCircle" class="circle" stroke-dasharray="0, 100" stroke="#fff" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                </svg>
+                            </div>
                         </div>
                     </div>
                 </div>
+
             </div>
 
             <div class="col-lg-8">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-tasks me-2 text-primary"></i>Daftar Tugas Aktif</h5>
-                    <span class="badge bg-secondary"><?= count($tugas) ?> Tugas</span>
+
+                <div class="bg-white p-3 rounded shadow-sm mb-4">
+                    <input type="text" id="searchInput" class="form-control border-0 bg-light" placeholder="🔍 Cari tugas kuliah..." style="border-radius: 20px;">
                 </div>
 
-                <?php if (empty($tugas)): ?>
-                    <div class="alert alert-warning border-0 shadow-sm">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        Tidak ada tugas yang ditemukan atau Token Expired.
-                    </div>
-                <?php else: ?>
+                <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+                    <h5 class="fw-bold mb-0">Daftar Tugas (<span id="totalTasks"><?= count($tugas) ?></span>)</h5>
+                    <small class="text-muted">Centang untuk selesai</small>
+                </div>
 
-                    <div class="row">
-                        <?php foreach ($tugas as $t): ?>
+                <div id="taskList">
+                    <?php if (empty($tugas)): ?>
+                        <div class="text-center py-5">
+                            <p class="text-muted">Tidak ada tugas aktif.</p>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($tugas as $index => $t): ?>
                             <?php
-                            // 1. Ambil Data (Pake null coalescing '??' biar gak error kalo kosong)
                             $judul = $t['judul'] ?? 'Tanpa Judul';
-                            $deskripsi = $t['deskripsi'] ?? '';
                             $matkul = $t['pertemuan']['id_mata_kuliah'] ?? 'Umum';
-                            $waktu_selesai = $t['waktu_selesai'] ?? null;
-
-                            // 2. Format Tanggal
-                            $deadline_tampil = '-';
-                            $bg_deadline = 'bg-secondary';
-
-                            if ($waktu_selesai) {
-                                $timestamp = strtotime($waktu_selesai);
-                                $deadline_tampil = date('d M Y, H:i', $timestamp);
-
-                                // Cek apakah sudah telat?
-                                if ($timestamp < time()) {
-                                    $bg_deadline = 'bg-danger'; // Merah kalo telat
-                                } else {
-                                    $bg_deadline = 'bg-success'; // Hijau kalo aman
-                                }
-                            }
+                            $waktu = isset($t['waktu_selesai']) ? date('d M, H:i', strtotime($t['waktu_selesai'])) : '-';
                             ?>
 
-                            <div class="col-12 mb-3">
-                                <div class="card tugas-item shadow-sm border-start border-4 border-primary">
-                                    <div class="card-body py-3">
-                                        <div class="row align-items-center">
-                                            <div class="col-md-8">
-                                                <small class="text-matkul text-uppercase">
-                                                    <i class="fas fa-book-open me-1"></i> <?= $matkul ?>
-                                                </small>
-                                                <h6 class="mb-1 mt-1 fw-bold text-dark"><?= $judul ?></h6>
-                                                <p class="small text-muted mb-0 text-truncate" style="max-width: 90%;">
-                                                    <?= $deskripsi ? substr($deskripsi, 0, 80) . '...' : 'Tidak ada deskripsi' ?>
-                                                </p>
-                                            </div>
+                            <div class="task-card d-flex align-items-center task-item" data-title="<?= strtolower($judul) ?>">
 
-                                            <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                                                <div class="d-inline-block text-end">
-                                                    <small class="text-muted d-block" style="font-size: 10px;">Batas Waktu</small>
-                                                    <span class="badge <?= $bg_deadline ?> deadline-box">
-                                                        <?= $deadline_tampil ?>
-                                                    </span>
-                                                </div>
-                                                <div class="mt-2">
-                                                    <a href="#" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 12px;">Detail</a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div class="me-3">
+                                    <input class="form-check-input task-checkbox" type="checkbox" onchange="updateProgress(this)">
+                                </div>
+
+                                <div class="flex-grow-1">
+                                    <h6 class="fw-bold mb-1 text-dark"><?= $judul ?></h6>
+                                    <small class="text-muted"><i class="fas fa-book me-1"></i> <?= $matkul ?></small>
+                                </div>
+                                <div class="text-end ms-2">
+                                    <span class="badge bg-warning text-dark rounded-pill" style="font-size: 10px;"><?= $waktu ?></span>
                                 </div>
                             </div>
-
                         <?php endforeach; ?>
-                    </div>
+                    <?php endif; ?>
+                </div>
 
-                <?php endif; ?>
+                <button class="btn btn-dark w-100 py-3 rounded-pill shadow mt-3 fw-bold d-block d-lg-none">
+                    <i class="fas fa-plus me-2"></i> Tambah Tugas
+                </button>
             </div>
 
         </div>
     </div>
+
+    <div class="bottom-nav shadow-lg">
+        <a href="#" class="nav-item active"><i class="fas fa-home"></i></a>
+        <a href="#" class="nav-item"><i class="fas fa-calendar-alt"></i></a>
+        <a href="#" class="nav-item"><i class="fas fa-bell"></i></a>
+        <a href="<?= base_url('auth/logout') ?>" class="nav-item text-danger"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+
+    <script>
+        // 1. Logic Chart Realtime
+        function updateProgress(checkbox) {
+            // Efek Coret Teks
+            const card = checkbox.closest('.task-card');
+            if (checkbox.checked) {
+                card.classList.add('completed');
+            } else {
+                card.classList.remove('completed');
+            }
+
+            // Hitung Persentase
+            const total = document.querySelectorAll('.task-checkbox').length;
+            const checked = document.querySelectorAll('.task-checkbox:checked').length;
+
+            let percent = 0;
+            if (total > 0) {
+                percent = Math.round((checked / total) * 100);
+            }
+
+            // Update Angka Teks
+            document.getElementById('progressText').innerText = percent + "%";
+
+            // Update Lingkaran Chart (Stroke Dasharray)
+            // Format: "isi, sisa" -> "60, 100"
+            document.getElementById('progressCircle').setAttribute('stroke-dasharray', percent + ", 100");
+        }
+
+        // 2. Logic Search
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            let value = this.value.toLowerCase();
+            let tasks = document.querySelectorAll('.task-item');
+
+            tasks.forEach(function(task) {
+                let title = task.getAttribute('data-title');
+                if (title.includes(value)) {
+                    task.style.display = "flex"; // Balikin ke flex biar rapi
+                } else {
+                    task.style.display = "none";
+                }
+            });
+        });
+    </script>
 
 </body>
 
