@@ -12,7 +12,7 @@ class PendidikanModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['nim', 'jenjang', 'nama_sekolah', 'tahun_masuk', 'tahun_lulus'];
+    protected $allowedFields    = ['nim', 'jenjang', 'nama_sekolah', 'jurusan', 'tahun_masuk', 'tahun_lulus'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

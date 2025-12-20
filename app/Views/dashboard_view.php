@@ -169,7 +169,7 @@
                     <h5 class="fw-bold"><?= $cv['nama'] ?></h5>
                     <p class="text-muted mb-2"><?= $cv['role'] ?? 'Mahasiswa' ?></p>
                     <div class="d-grid gap-2">
-                        <button class="btn btn-outline-primary btn-sm">Edit Profil</button>
+                        <a href="<?= base_url('profil/edit') ?>" class="btn btn-outline-primary w-100 rounded-pill mb-2">Edit Profil</a>
                         <a href="<?= base_url('auth/logout') ?>" class="btn btn-danger btn-sm">Logout</a>
                     </div>
                 </div>

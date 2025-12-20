@@ -23,3 +23,10 @@ $routes->get('/auth/logout', 'Auth::logout');
 $routes->get('/aktivitas/create', 'Aktivitas::create');
 $routes->post('/aktivitas/store', 'Aktivitas::store');
 $routes->get('/aktivitas/delete/(:num)', 'Aktivitas::delete/$1');
+
+$routes->get('/profil/edit', 'Profil::edit');
+$routes->post('/profil/update', 'Profil::update');
+
+$routes->post('/profil/add_pendidikan', 'Profil::add_pendidikan');
+$routes->post('/profil/update_pendidikan/(:num)', 'Profil::update_pendidikan/$1'); // Jalur Edit Baru
+$routes->get('/profil/delete_pendidikan/(:num)', 'Profil::delete_pendidikan/$1');
