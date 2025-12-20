@@ -30,3 +30,8 @@ $routes->post('/profil/update', 'Profil::update');
 $routes->post('/profil/add_pendidikan', 'Profil::add_pendidikan');
 $routes->post('/profil/update_pendidikan/(:num)', 'Profil::update_pendidikan/$1'); // Jalur Edit Baru
 $routes->get('/profil/delete_pendidikan/(:num)', 'Profil::delete_pendidikan/$1');
+
+$routes->get('/aktivitas/edit/(:num)', 'Aktivitas::edit/$1');
+$routes->post('/aktivitas/update/(:num)', 'Aktivitas::update/$1');
+
+$routes->get('/cv', 'Profil::index');

@@ -105,4 +105,19 @@ class Profil extends BaseController
 
         return redirect()->to('/profil/edit')->with('success', 'Data pendidikan diperbarui!');
     }
+
+    public function index()
+    {
+        $cvModel = new CvModel();
+        $pendidikanModel = new \App\Models\PendidikanModel();
+        $nim = session()->get('nim');
+
+        // Ambil data untuk ditampilkan
+        $data = [
+            'cv' => $cvModel->where('nim', $nim)->first(),
+            'pendidikan' => $pendidikanModel->where('nim', $nim)->orderBy('tahun_lulus', 'DESC')->findAll()
+        ];
+
+        return view('cv_view', $data);
+    }
 }

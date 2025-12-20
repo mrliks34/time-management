@@ -84,19 +84,28 @@ class Dashboard extends BaseController
             }
         }
 
-        // Masukkan Tugas Manual
-        foreach ($manual_tugas as $m) {
-            $waktu_manual = $m['tanggal'] . ' ' . $m['jam'];
-            if (strtotime($waktu_manual) < $sekarang) continue;
 
-            $final_tugas[] = [
-                'jenis'   => 'MANUAL',
-                'judul'   => $m['nama_aktivitas'],
-                'matkul'  => 'Kegiatan Pribadi',
-                'waktu'   => $waktu_manual,
-                'id'      => $m['id'],
-                'is_done' => false
-            ];
+        // B. Proses Tugas Manual
+        if (!empty($manual_tugas)) {
+            foreach ($manual_tugas as $m) {
+                // Gabung Tanggal & Jam
+                $waktu_manual = $m['tanggal'] . ' ' . $m['jam'];
+
+                // Filter: Kalau tanggalnya sudah lewat, jangan ditampilin (Skip)
+                if (strtotime($waktu_manual) < $sekarang) {
+                    continue;
+                }
+
+                $final_tugas[] = [
+                    'jenis'      => 'MANUAL',
+                    'judul'      => $m['nama_aktivitas'],
+                    'matkul'     => 'Kegiatan Pribadi',
+                    'waktu'      => $waktu_manual,
+                    'id'         => $m['id'],
+                    'file_bukti' => $m['file_bukti'], // <--- Pastikan ini ada
+                    'is_done'    => false
+                ];
+            }
         }
 
         // 4. SORTING (Deadline Terdekat di Atas)
@@ -106,7 +115,7 @@ class Dashboard extends BaseController
 
         // 5. PAGINATION (Limit 5 per Halaman)
         $page = $request->getVar('page') ? (int)$request->getVar('page') : 1;
-        $perPage = 5; // Batas 5 tugas
+        $perPage = 10; // Batas 5 tugas
         $total = count($final_tugas);
         $offset = ($page - 1) * $perPage;
 
