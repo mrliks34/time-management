@@ -53,6 +53,41 @@
             border-left-color: #198754;
         }
 
+        .task-scroll-area {
+            max-height: 65vh;
+            /* Tinggi maksimal 65% layar (kira-kira 6-7 tugas) */
+            overflow-y: auto;
+            /* Munculin scrollbar kalau tugas kebanyakan */
+            padding-right: 5px;
+            /* Jarak biar scrollbar gak nempel konten */
+        }
+
+        /* Kustomisasi Scrollbar biar Tipis & Ganteng (Chrome/Safari/Edge) */
+        .task-scroll-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .task-scroll-area::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .task-scroll-area::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 10px;
+        }
+
+        .task-scroll-area::-webkit-scrollbar-thumb:hover {
+            background: #aaa;
+        }
+
+        /* Biar Profil Kiri Tetap Nempel pas Scroll (Sticky) */
+        .sticky-sidebar {
+            position: sticky;
+            top: 20px;
+            /* Jarak dari atas layar */
+        }
+
         /* FIX DOUGHNUT CHART (Biar Bulat Sempurna) */
         .chart-wrapper {
             width: 100px;
@@ -99,7 +134,7 @@
     <div class="main-wrapper">
         <div class="row g-4">
 
-            <div class="col-lg-4">
+            <div class="col-lg-4 sticky-sidebar">
 
                 <div class="card-box text-center mb-4">
                     <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . $cv['nama'] ?>" class="rounded-circle border mb-3" width="100" height="100" style="object-fit: cover;">
@@ -115,7 +150,7 @@
                 <div class="card-box text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h5 class="fw-bold mb-1">Minggu Ini</h5>
+                            <h5 class="fw-bold mb-1">Bulan Ini</h5>
                             <small class="text-white-50">Tugas Selesai</small>
                             <h2 class="mt-2 mb-0" id="progressText"><?= $stats['persen'] ?>%</h2>
                         </div>
@@ -136,7 +171,8 @@
                 <div class="card-box mb-4 py-3">
                     <div class="row g-2">
                         <div class="col-md-6">
-                            <input type="text" id="inputSearch" class="form-control rounded-pill bg-light border-0" placeholder="🔍 Cari tugas kuliah...">
+                            <input type="text" id="inputSearch" class="form-control rounded-pill bg-light border-0"
+                                placeholder="🔍 Cari tugas kuliah..." value="">
                         </div>
                         <div class="col-md-3">
                             <select id="inputFilter" class="form-select rounded-pill bg-light border-0">
@@ -153,48 +189,79 @@
                     </div>
                 </div>
 
-                <h5 class="fw-bold mb-3 ps-2">Daftar Tugas (<span id="countTask"><?= count($tugas) ?></span>)</h5>
+                <div class="d-flex justify-content-between align-items-center mb-3 ps-2">
+                    <h5 class="fw-bold mb-0">Daftar Tugas</h5>
+                    <span class="badge bg-light text-secondary border">
+                        Halaman <?= $pager['current'] ?> dari <?= $pager['total'] > 0 ? $pager['total'] : 1 ?>
+                    </span>
+                </div>
 
                 <div id="taskListArea">
                     <?php if (empty($tugas)): ?>
-                        <div class="text-center py-5 text-muted">Tidak ada tugas aktif.</div>
+                        <div class="text-center py-5 text-muted">
+                            <img src="https://cdn-icons-png.flaticon.com/512/7486/7486744.png" width="60" class="mb-3 opacity-25">
+                            <br>Tidak ada tugas aktif.
+                        </div>
                     <?php else: ?>
+                        <?php
+                        $sekarang = time();
+                        ?>
                         <?php foreach ($tugas as $t): ?>
                             <?php
-                            // Tentukan Warna Badge
                             $badgeColor = ($t['jenis'] == 'API') ? 'text-danger bg-danger bg-opacity-10' : 'text-primary bg-primary bg-opacity-10';
                             $waktu = date('d M, H:i', strtotime($t['waktu']));
+
+                            // Cek apakah tugas ini masuk hitungan chart? (Deadline < 7 hari)
+                            $isWeekly = (($t['timestamp'] - $sekarang) > 0 && ($t['timestamp'] - $sekarang) <= 604800);
                             ?>
 
-                            <div class="task-card d-flex align-items-center task-item"
-                                data-judul="<?= strtolower($t['judul']) ?>"
-                                data-matkul="<?= strtolower($t['matkul']) ?>"
-                                data-jenis="<?= $t['jenis'] ?>">
+                            <div class="task-card d-flex align-items-center task-item mb-3"
+                                data-weekly="<?= $isWeekly ? 'true' : 'false' ?>">
 
                                 <div class="me-3">
-                                    <input class="form-check-input task-checkbox" type="checkbox" onchange="updateChart(this)" <?= $t['is_done'] ? 'checked' : '' ?>>
+                                    <input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" <?= $t['is_done'] ? 'checked' : '' ?>>
                                 </div>
 
-                                <div class="flex-grow-1">
-                                    <h6 class="fw-bold mb-1 text-dark"><?= $t['judul'] ?></h6>
-                                    <small class="text-muted fw-bold"><i class="fas fa-book me-1"></i> <?= $t['matkul'] ?></small>
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <h6 class="fw-bold mb-1 text-dark text-truncate"><?= $t['judul'] ?></h6>
+                                    <small class="text-muted fw-bold text-truncate d-block"><i class="fas fa-book me-1"></i> <?= $t['matkul'] ?></small>
                                 </div>
 
                                 <div class="text-end ms-2 d-flex align-items-center gap-2">
-                                    <span class="badge <?= $badgeColor ?> rounded-pill"><?= $waktu ?></span>
+                                    <span class="badge <?= $badgeColor ?> rounded-pill small px-2"><?= $waktu ?></span>
 
                                     <?php if ($t['jenis'] == 'MANUAL'): ?>
                                         <?php if ($t['file_bukti']): ?>
-                                            <a href="<?= $t['file_bukti'] ?>" target="_blank" class="text-info"><i class="fas fa-image"></i></a>
+                                            <a href="<?= $t['file_bukti'] ?>" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1"><i class="fas fa-image"></i></a>
                                         <?php endif; ?>
-                                        <a href="<?= base_url('aktivitas/edit/' . $t['id']) ?>" class="text-warning"><i class="fas fa-pen"></i></a>
-                                        <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="text-danger" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>
+                                        <a href="<?= base_url('aktivitas/edit/' . $t['id']) ?>" class="text-warning btn btn-sm btn-light border py-0 px-1"><i class="fas fa-pen"></i></a>
+                                        <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="text-danger btn btn-sm btn-light border py-0 px-1" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>
                                     <?php endif; ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </div>
+
+                <?php if ($pager['total'] > 1): ?>
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+                        <?php if ($pager['prev']): ?>
+                            <a href="?page=<?= $pager['prev'] ?><?= $pager['params'] ?>" class="btn btn-white border rounded-pill px-4 fw-bold shadow-sm">
+                                <i class="fas fa-chevron-left me-1"></i> Prev
+                            </a>
+                        <?php else: ?>
+                            <button class="btn btn-light border rounded-pill px-4 text-muted" disabled>Prev</button>
+                        <?php endif; ?>
+
+                        <?php if ($pager['next']): ?>
+                            <a href="?page=<?= $pager['next'] ?><?= $pager['params'] ?>" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                                Next <i class="fas fa-chevron-right ms-1"></i>
+                            </a>
+                        <?php else: ?>
+                            <button class="btn btn-light border rounded-pill px-4 text-muted" disabled>Next</button>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
 
                 <div id="noResult" class="text-center py-5 text-muted" style="display: none;">
                     <i class="fas fa-search mb-2 fs-3"></i><br>Tugas tidak ditemukan.
@@ -205,73 +272,171 @@
     </div>
 
     <script>
-        // 1. Logic Filter & Search
-        const inputSearch = document.getElementById('inputSearch');
-        const inputFilter = document.getElementById('inputFilter');
-        const taskItems = document.querySelectorAll('.task-item');
-        const countTask = document.getElementById('countTask');
-        const noResult = document.getElementById('noResult');
+        // --- VARIABEL GLOBAL ---
+        let currentPage = 1;
+        let currentSearch = '';
+        let currentFilter = 'ALL';
 
-        function filterTasks() {
-            const keyword = inputSearch.value.toLowerCase();
-            const category = inputFilter.value; // ALL, API, atau MANUAL
-            let visibleCount = 0;
+        // Data Chart (Init Awal)
+        let totalWeekly = <?= $stats['total_week'] ?>;
+        let doneWeekly = <?= $stats['done_week'] ?>;
 
-            taskItems.forEach(item => {
-                const judul = item.getAttribute('data-judul');
-                const matkul = item.getAttribute('data-matkul');
-                const jenis = item.getAttribute('data-jenis');
+        // --- 1. FUNGSI UTAMA: LOAD DATA DARI SERVER (AJAX) ---
+        async function loadData(page = 1) {
+            const search = document.getElementById('inputSearch').value;
+            const filter = document.getElementById('inputFilter').value;
 
-                // Cek Pencarian (Judul Tugas / Nama Kegiatan / Mata Kuliah)
-                const matchSearch = (judul.includes(keyword) || matkul.includes(keyword));
-                // Cek Kategori
-                const matchFilter = (category === 'ALL' || category === jenis);
+            // Tampilkan Loading (Optional)
+            document.getElementById('taskListArea').style.opacity = '0.5';
 
-                if (matchSearch && matchFilter) {
-                    // CARA BENAR MEMUNCULKAN (Pake d-flex lagi biar rapi)
-                    item.classList.remove('d-none');
-                    item.classList.add('d-flex');
-                    visibleCount++;
-                } else {
-                    // CARA BENAR MENYEMBUNYIKAN (Hapus d-flex, tambah d-none)
-                    item.classList.remove('d-flex');
-                    item.classList.add('d-none');
+            try {
+                // Panggil Controller 'load_data'
+                const response = await fetch(`<?= base_url('dashboard/load_data') ?>?page=${page}&search=${search}&filter=${filter}`);
+                const data = await response.json();
+
+                // A. Update List Tugas
+                renderTaskList(data.tugas);
+
+                // B. Update Tombol Pagination
+                renderPagination(data.pager);
+
+                // C. Update Data Chart (Biar sinkron)
+                totalWeekly = data.stats.total_week;
+                doneWeekly = data.stats.done_week;
+                renderChart();
+
+            } catch (error) {
+                console.error('Error:', error);
+            }
+
+            document.getElementById('taskListArea').style.opacity = '1';
+        }
+
+        // --- 2. RENDER HTML TUGAS ---
+        function renderTaskList(tugas) {
+            const container = document.getElementById('taskListArea');
+
+            if (tugas.length === 0) {
+                container.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <img src="https://cdn-icons-png.flaticon.com/512/7486/7486744.png" width="60" class="mb-3 opacity-25">
+                    <br>Tugas tidak ditemukan.
+                </div>`;
+                return;
+            }
+
+            let html = '';
+            const now = Math.floor(Date.now() / 1000);
+
+            tugas.forEach(t => {
+                // Tentukan Badge Color
+                const badgeColor = (t.jenis === 'API') ? 'text-danger bg-danger bg-opacity-10' : 'text-primary bg-primary bg-opacity-10';
+
+                // Format Tanggal Manual (Simple)
+                const dateObj = new Date(t.waktu);
+                const dateStr = dateObj.toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'short'
+                    }) + ', ' +
+                    dateObj.toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+
+                // Cek Weekly
+                const timestamp = Math.floor(new Date(t.waktu).getTime() / 1000);
+                const isWeekly = ((timestamp - now) > 0 && (timestamp - now) <= 604800);
+
+                // Tombol Aksi Manual
+                let actionBtns = '';
+                if (t.jenis === 'MANUAL') {
+                    actionBtns = `
+                    ${t.file_bukti ? `<a href="${t.file_bukti}" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1"><i class="fas fa-image"></i></a>` : ''}
+                    <a href="<?= base_url('aktivitas/edit/') ?>/${t.id}" class="text-warning btn btn-sm btn-light border py-0 px-1"><i class="fas fa-pen"></i></a>
+                    <a href="<?= base_url('aktivitas/delete/') ?>/${t.id}" class="text-danger btn btn-sm btn-light border py-0 px-1" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>
+                `;
                 }
+
+                html += `
+                <div class="task-card d-flex align-items-center task-item mb-3" data-weekly="${isWeekly}">
+                    <div class="me-3">
+                        <input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" ${t.is_done ? 'checked' : ''}>
+                    </div>
+                    <div class="flex-grow-1" style="min-width: 0;">
+                        <h6 class="fw-bold mb-1 text-dark text-truncate">${t.judul}</h6>
+                        <small class="text-muted fw-bold text-truncate d-block"><i class="fas fa-book me-1"></i> ${t.matkul}</small>
+                    </div>
+                    <div class="text-end ms-2 d-flex align-items-center gap-2">
+                        <span class="badge ${badgeColor} rounded-pill small px-2">${dateStr}</span>
+                        ${actionBtns}
+                    </div>
+                </div>
+            `;
             });
 
-            // Update Counter
-            if (countTask) countTask.innerText = visibleCount;
+            container.innerHTML = html;
+        }
 
-            // Show/Hide No Result
-            if (noResult) {
-                if (visibleCount === 0) {
-                    noResult.style.display = 'block';
-                } else {
-                    noResult.style.display = 'none';
-                }
+        // --- 3. RENDER PAGINATION ---
+        function renderPagination(pager) {
+            // Kita update href tombol Next/Prev yang sudah ada di HTML
+            // (Pastikan kamu punya div pagination kosong atau update manual)
+            // Cara simpel: Kita ganti HTML container pagination
+
+            // Hapus elemen pagination lama (kalau ada)
+            const oldPag = document.getElementById('paginationWrapper');
+            if (oldPag) oldPag.remove();
+
+            if (pager.total > 1) {
+                const container = document.getElementById('taskListArea');
+                const pagHTML = `
+                <div id="paginationWrapper" class="d-flex justify-content-center gap-2 mt-4">
+                    <button class="btn btn-white border rounded-pill px-4 fw-bold shadow-sm" 
+                            onclick="loadData(${pager.prev})" ${!pager.prev ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-left me-1"></i> Prev
+                    </button>
+                    <span class="btn btn-light border rounded-pill px-3">Halaman ${pager.current} / ${pager.total}</span>
+                    <button class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" 
+                            onclick="loadData(${pager.next})" ${!pager.next ? 'disabled' : ''}>
+                        Next <i class="fas fa-chevron-right ms-1"></i>
+                    </button>
+                </div>
+            `;
+                container.insertAdjacentHTML('afterend', pagHTML);
             }
         }
 
-        // Pasang Event Listener
-        if (inputSearch) inputSearch.addEventListener('keyup', filterTasks);
-        if (inputFilter) inputFilter.addEventListener('change', filterTasks);
+        // --- 4. CHART & EVENT LISTENERS ---
+        function renderChart() {
+            let percent = 0;
+            if (totalWeekly > 0) percent = Math.round((doneWeekly / totalWeekly) * 100);
 
-        // 2. Logic Chart Doughnut
-        function updateChart(checkbox) {
-            const card = checkbox.closest('.task-card');
-            if (checkbox.checked) card.classList.add('completed');
-            else card.classList.remove('completed');
-
-            const total = document.querySelectorAll('.task-checkbox').length;
-            const checked = document.querySelectorAll('.task-checkbox:checked').length;
-            const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
-
-            const textElement = document.getElementById('progressText');
-            const circleElement = document.getElementById('progressCircle');
-
-            if (textElement) textElement.innerText = percent + "%";
-            if (circleElement) circleElement.setAttribute('stroke-dasharray', percent + ", 100");
+            document.getElementById('progressText').innerText = percent + "%";
+            document.getElementById('progressCircle').setAttribute('stroke-dasharray', percent + ", 100");
         }
+
+        function updateChartClient(checkbox) {
+            const isWeeklyTask = checkbox.closest('.task-item').getAttribute('data-weekly') === 'true';
+            const card = checkbox.closest('.task-card');
+
+            if (checkbox.checked) {
+                card.style.opacity = '0.5';
+                if (isWeeklyTask) doneWeekly++;
+            } else {
+                card.style.opacity = '1';
+                if (isWeeklyTask) doneWeekly--;
+            }
+            if (doneWeekly < 0) doneWeekly = 0;
+            if (doneWeekly > totalWeekly) doneWeekly = totalWeekly;
+            renderChart();
+        }
+
+        // Event Listener buat Search & Filter
+        document.getElementById('inputSearch').addEventListener('keyup', () => loadData(1));
+        document.getElementById('inputFilter').addEventListener('change', () => loadData(1));
+
+        // Init Chart Awal
+        renderChart();
     </script>
 
 </body>

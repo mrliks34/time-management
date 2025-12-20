@@ -14,45 +14,42 @@ class Aktivitas extends BaseController
 
     public function store()
     {
-        // 1. Validasi Input (Wajib isi nama & foto)
+        // 1. Validasi Simple Aja Dulu
         if (!$this->validate([
             'nama_aktivitas' => 'required',
             'tanggal'        => 'required',
             'jam'            => 'required',
-            'bukti_kegiatan' => [
-                'rules' => 'uploaded[bukti_kegiatan]|is_image[bukti_kegiatan]|mime_in[bukti_kegiatan,image/jpg,image/jpeg,image/png]',
-                'errors' => [
-                    'uploaded' => 'Harus upload foto bukti kegiatan!',
-                    'is_image' => 'File harus berupa gambar.',
-                    'mime_in'  => 'Format harus JPG atau PNG.'
-                ]
-            ]
+            // 'bukti_kegiatan' => ... (KITA KOMENTARI DULU BIAR GAK REWEL)
         ])) {
-            return redirect()->back()->withInput()->with('error', 'Cek kembali inputan Anda (Foto wajib diisi).');
+            return redirect()->back()->withInput()->with('error', 'Data tidak lengkap!');
         }
 
-        // 2. PROSES UPLOAD FILE
+        // 2. PROSES UPLOAD (Tetap Jalan)
         $fileBukti = $this->request->getFile('bukti_kegiatan');
-        $namaFile = 'default.jpg'; // Jaga-jaga
+        $namaFile = ''; // Default kosong
 
+        // Cek kalau user upload foto
         if ($fileBukti && $fileBukti->isValid() && !$fileBukti->hasMoved()) {
-            // Generate nama random (biar gak bentrok)
             $namaFile = $fileBukti->getRandomName();
-            // Pindah ke folder public/uploads
             $fileBukti->move('uploads', $namaFile);
+            $linkFile = base_url('uploads/' . $namaFile);
+        } else {
+            $linkFile = ''; // Kalau gak upload, kosongin aja
         }
 
         // 3. Simpan ke Database
         $model = new AktivitasModel();
+
+        // KITA CEK DULU DATANYA (DEBUGGING)
+        // dd([ ... ]); // Kalau mau ngecek data sebelum masuk, uncomment ini
+
         $model->save([
             'nim'            => session()->get('nim'),
             'nama_aktivitas' => $this->request->getPost('nama_aktivitas'),
             'tanggal'        => $this->request->getPost('tanggal'),
             'jam'            => $this->request->getPost('jam'),
             'keterangan'     => $this->request->getPost('keterangan'),
-
-            // Simpan Link Lengkap biar gampang dipanggil di HTML
-            'file_bukti'     => base_url('uploads/' . $namaFile)
+            'file_bukti'     => $linkFile
         ]);
 
         return redirect()->to('/dashboard')->with('success', 'Aktivitas berhasil ditambahkan!');

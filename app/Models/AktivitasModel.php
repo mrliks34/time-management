@@ -19,7 +19,8 @@ class AktivitasModel extends Model
         'jam',
         'nama_aktivitas',
         'keterangan',
-        'file_bukti'
+        'file_bukti',
+        'is_done'
     ];
 
     // Aktifin Tanggal Otomatis (Optional tapi bagus)
