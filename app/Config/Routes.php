@@ -35,3 +35,5 @@ $routes->get('/aktivitas/edit/(:num)', 'Aktivitas::edit/$1');
 $routes->post('/aktivitas/update/(:num)', 'Aktivitas::update/$1');
 
 $routes->get('/cv', 'Profil::index');
+
+$routes->get('/cv/tampil/(:num)', 'Profil::tampil/$1');

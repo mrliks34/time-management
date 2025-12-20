@@ -120,4 +120,28 @@ class Profil extends BaseController
 
         return view('cv_view', $data);
     }
+
+    public function tampil($nimTarget = null)
+    {
+        $cvModel = new CvModel();
+        $pendidikanModel = new \App\Models\PendidikanModel();
+
+        // Kalau NIM kosong, coba cek session (siapa tau dia login)
+        if ($nimTarget == null) {
+            $nimTarget = session()->get('nim');
+        }
+
+        // Kalau masih kosong juga, error
+        if ($nimTarget == null) {
+            return "NIM tidak ditemukan. Harap masukkan NIM di URL.";
+        }
+
+        $data = [
+            'cv' => $cvModel->where('nim', $nimTarget)->first(),
+            'pendidikan' => $pendidikanModel->where('nim', $nimTarget)->orderBy('tahun_lulus', 'DESC')->findAll()
+        ];
+
+        // Pakai view yang sama (cv_view) karena isinya emang cuma display
+        return view('cv_view', $data);
+    }
 }

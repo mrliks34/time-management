@@ -118,21 +118,25 @@
         .circular-chart {
             display: block;
             margin: 0 auto;
-            max-width: 100%;
-            max-height: 140px;
+            width: 80px;
+            /* Kunci ukuran lebar */
+            height: 80px;
+            /* Kunci ukuran tinggi */
         }
 
         .circle-bg {
             fill: none;
             stroke: rgba(255, 255, 255, 0.2);
-            stroke-width: 3.8;
+            stroke-width: 3;
+            /* Sedikit dipertebal */
         }
 
         .circle {
             fill: none;
-            stroke-width: 2.8;
+            stroke-width: 3;
+            /* Sedikit dipertebal */
             stroke-linecap: round;
-            transition: 0.6s ease;
+            transition: stroke-dasharray 0.6s ease;
             stroke: #fff;
         }
 
@@ -226,7 +230,7 @@
                                     <small class="text-white-50">Progress Tugas</small>
                                     <h1 class="mt-2 mb-0 fw-bold" id="progressText"><?= $stats['persen'] ?? 0 ?>%</h1>
                                 </div>
-                                <div style="width: 80px;">
+                                <div style="width: 80px; height: 80px;">
                                     <svg viewBox="0 0 36 36" class="circular-chart">
                                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                                         <path id="progressCircle" class="circle" stroke-dasharray="<?= $stats['persen'] ?? 0 ?>, 100" stroke="#fff" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
@@ -237,86 +241,109 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div class="col-lg-8">
+        <div class="col-lg-8">
 
-                <div class="bg-white p-2 rounded-pill shadow-sm mb-4 d-flex align-items-center px-3 border">
-                    <i class="fas fa-search text-muted me-2"></i>
-                    <input type="text" id="searchInput" class="form-control border-0 shadow-none bg-transparent" placeholder="Cari tugas kuliah..." style="height: 40px;">
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center mb-3 px-2">
-                    <h5 class="fw-bold mb-0">Daftar Tugas/Aktivitas (<span id="totalTasks"><?= count($tugas) ?></span>)</h5>
-
-                    <a href="<?= base_url('aktivitas/create') ?>" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold desktop-sidebar shadow-sm">
-                        <i class="fas fa-plus me-1"></i> Tambah Manual
-                    </a>
-                </div>
-
-                <div id="taskList" class="pb-5">
-                    <?php if (empty($tugas)): ?>
-                        <div class="text-center py-5">
-                            <img src="https://cdn-icons-png.flaticon.com/512/7486/7486744.png" width="80" class="mb-3 opacity-25">
-                            <p class="text-muted">Hore! Tidak ada tugas aktif.</p>
+            <form action="" method="get" class="mb-4">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <div class="bg-white p-2 rounded-pill shadow-sm d-flex align-items-center px-3 border">
+                            <i class="fas fa-search text-muted me-2"></i>
+                            <input type="text" name="search" class="form-control border-0 shadow-none bg-transparent"
+                                placeholder="Cari tugas..." value="<?= $filter_data['keyword'] ?? '' ?>">
                         </div>
-                    <?php else: ?>
-                        <?php foreach ($tugas as $t): ?>
-                            <?php
-                            $badgeClass = ($t['jenis'] == 'API') ? 'bg-danger bg-opacity-10 text-danger' : 'bg-primary bg-opacity-10 text-primary';
-                            $waktu = date('d M, H:i', strtotime($t['waktu']));
-                            $checkedAttr = $t['is_done'] ? 'checked' : '';
-                            $completedClass = $t['is_done'] ? 'completed' : '';
-                            ?>
+                    </div>
 
-                            <div class="task-card d-flex flex-column flex-md-row align-items-md-center task-item <?= $completedClass ?>" data-title="<?= strtolower($t['judul']) ?>">
+                    <div class="col-md-3">
+                        <select name="filter" class="form-select rounded-pill border shadow-sm py-2" onchange="this.form.submit()">
+                            <option value="">Semua Kategori</option>
+                            <option value="API" <?= ($filter_data['filter'] == 'API') ? 'selected' : '' ?>>Tugas Kuliah (API)</option>
+                            <option value="MANUAL" <?= ($filter_data['filter'] == 'MANUAL') ? 'selected' : '' ?>>Kegiatan Pribadi</option>
+                        </select>
+                    </div>
 
-                                <div class="d-flex align-items-center flex-grow-1 mb-2 mb-md-0">
-                                    <div class="me-3">
-                                        <input class="form-check-input task-checkbox" type="checkbox" onchange="updateProgress(this)" <?= $checkedAttr ?>>
-                                    </div>
-                                    <div>
-                                        <h6 class="fw-bold mb-1 text-dark text-truncate" style="max-width: 300px;"><?= $t['judul'] ?></h6>
-                                        <small class="text-muted d-block fw-bold" style="font-size: 0.8rem;">
-                                            <i class="fas fa-book-open me-1 text-secondary"></i> <?= $t['matkul'] ?>
-                                        </small>
-                                    </div>
+                    <div class="col-md-3">
+                        <select name="sort" class="form-select rounded-pill border shadow-sm py-2" onchange="this.form.submit()">
+                            <option value="asc" <?= ($filter_data['sort'] == 'asc') ? 'selected' : '' ?>>Deadline Terdekat</option>
+                            <option value="desc" <?= ($filter_data['sort'] == 'desc') ? 'selected' : '' ?>>Deadline Terjauh</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+
+            <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+                <h5 class="fw-bold mb-0">Daftar Tugas/Aktivitas (<span id="totalTasks"><?= count($tugas) ?></span>)</h5>
+
+                <a href="<?= base_url('aktivitas/create') ?>" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold desktop-sidebar shadow-sm">
+                    <i class="fas fa-plus me-1"></i> Tambah Manual
+                </a>
+            </div>
+
+            <div id="taskList" class="pb-5">
+                <?php if (empty($tugas)): ?>
+                    <div class="text-center py-5">
+                        <img src="https://cdn-icons-png.flaticon.com/512/7486/7486744.png" width="80" class="mb-3 opacity-25">
+                        <p class="text-muted">Hore! Tidak ada tugas aktif.</p>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($tugas as $t): ?>
+                        <?php
+                        $badgeClass = ($t['jenis'] == 'API') ? 'bg-danger bg-opacity-10 text-danger' : 'bg-primary bg-opacity-10 text-primary';
+                        $waktu = date('d M, H:i', strtotime($t['waktu']));
+                        $checkedAttr = $t['is_done'] ? 'checked' : '';
+                        $completedClass = $t['is_done'] ? 'completed' : '';
+                        ?>
+
+                        <div class="task-card d-flex flex-column flex-md-row align-items-md-center task-item <?= $completedClass ?>" data-title="<?= strtolower($t['judul']) ?>">
+
+                            <div class="d-flex align-items-center flex-grow-1 mb-2 mb-md-0">
+                                <div class="me-3">
+                                    <input class="form-check-input task-checkbox" type="checkbox" onchange="updateProgress(this)" <?= $checkedAttr ?>>
                                 </div>
-
-                                <div class="d-flex align-items-center justify-content-between justify-content-md-end ms-md-3 gap-2 mt-2 mt-md-0 pt-2 pt-md-0 border-top border-md-0" style="border-top-color: #f0f0f0;">
-                                    <span class="badge <?= $badgeClass ?> rounded-pill px-3 py-2"><?= $waktu ?></span>
-
-                                    <?php if ($t['jenis'] == 'MANUAL'): ?>
-                                        <div class="d-flex gap-1">
-                                            <?php if (!empty($t['file_bukti'])): ?>
-                                                <a href="<?= $t['file_bukti'] ?>" target="_blank" class="btn btn-sm btn-light text-info border" title="Lihat Foto"><i class="fas fa-image"></i></a>
-                                            <?php endif; ?>
-                                            <a href="<?= base_url('aktivitas/edit/' . $t['id']) ?>" class="btn btn-sm btn-light text-warning border" title="Edit"><i class="fas fa-pen"></i></a>
-                                            <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="btn btn-sm btn-light text-danger border" onclick="return confirm('Hapus?')" title="Hapus"><i class="fas fa-trash"></i></a>
-                                        </div>
-                                    <?php endif; ?>
+                                <div>
+                                    <h6 class="fw-bold mb-1 text-dark text-truncate" style="max-width: 300px;"><?= $t['judul'] ?></h6>
+                                    <small class="text-muted d-block fw-bold" style="font-size: 0.8rem;">
+                                        <i class="fas fa-book-open me-1 text-secondary"></i> <?= $t['matkul'] ?>
+                                    </small>
                                 </div>
-
                             </div>
-                        <?php endforeach; ?>
+
+                            <div class="d-flex align-items-center justify-content-between justify-content-md-end ms-md-3 gap-2 mt-2 mt-md-0 pt-2 pt-md-0 border-top border-md-0" style="border-top-color: #f0f0f0;">
+                                <span class="badge <?= $badgeClass ?> rounded-pill px-3 py-2"><?= $waktu ?></span>
+
+                                <?php if ($t['jenis'] == 'MANUAL'): ?>
+                                    <div class="d-flex gap-1">
+                                        <?php if (!empty($t['file_bukti'])): ?>
+                                            <a href="<?= $t['file_bukti'] ?>" target="_blank" class="btn btn-sm btn-light text-info border" title="Lihat Foto"><i class="fas fa-image"></i></a>
+                                        <?php endif; ?>
+                                        <a href="<?= base_url('aktivitas/edit/' . $t['id']) ?>" class="btn btn-sm btn-light text-warning border" title="Edit"><i class="fas fa-pen"></i></a>
+                                        <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="btn btn-sm btn-light text-danger border" onclick="return confirm('Hapus?')" title="Hapus"><i class="fas fa-trash"></i></a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+
+            <?php if (isset($pager) && $pager['total_pages'] > 1): ?>
+                <div class="d-flex justify-content-center gap-2 mb-5">
+                    <?php if ($pager['has_prev']): ?>
+                        <a href="?page=<?= $pager['current_page'] - 1 ?><?= $pager['params'] ?>" class="btn btn-white border rounded-pill px-3 shadow-sm"><i class="fas fa-chevron-left"></i> Prev</a>
+                    <?php endif; ?>
+
+                    <span class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">Halaman <?= $pager['current_page'] ?></span>
+
+                    <?php if ($pager['has_next']): ?>
+                        <a href="?page=<?= $pager['current_page'] + 1 ?><?= $pager['params'] ?>" class="btn btn-white border rounded-pill px-3 shadow-sm">Next <i class="fas fa-chevron-right"></i></a>
                     <?php endif; ?>
                 </div>
+            <?php endif; ?>
 
-                <?php if (isset($pager) && $pager['total_pages'] > 1): ?>
-                    <div class="d-flex justify-content-center gap-2 mb-5">
-                        <?php if ($pager['has_prev']): ?>
-                            <a href="?page=<?= $pager['current_page'] - 1 ?>" class="btn btn-white border rounded-pill px-3 shadow-sm"><i class="fas fa-chevron-left"></i> Prev</a>
-                        <?php endif; ?>
-
-                        <span class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">Halaman <?= $pager['current_page'] ?></span>
-
-                        <?php if ($pager['has_next']): ?>
-                            <a href="?page=<?= $pager['current_page'] + 1 ?>" class="btn btn-white border rounded-pill px-3 shadow-sm">Next <i class="fas fa-chevron-right"></i></a>
-                        <?php endif; ?>
-                    </div>
-                <?php endif; ?>
-
-            </div>
         </div>
+    </div>
     </div>
 
     <div class="bottom-nav mobile-only">
