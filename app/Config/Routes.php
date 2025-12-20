@@ -5,35 +5,42 @@ use CodeIgniter\Router\RouteCollection;
 /**
  * @var RouteCollection $routes
  */
-// Halaman Utama langsung ke Login
-$routes->get('/', 'Auth::login');
 
-// Tambahin ini biar alamat /auth/login dikenali
+// --- HALAMAN UTAMA (LANDING PAGE) ---
+// Kalau belum login -> Muncul CV (Tamu)
+// Kalau sudah login -> Masuk Dashboard
+$routes->get('/', 'Home::index');
+
+
+// --- OTENTIKASI (LOGIN/LOGOUT) ---
+// PERBAIKAN: Arahkan '/auth' langsung ke 'Auth::login' (bukan index)
+$routes->get('/auth', 'Auth::login');
 $routes->get('/auth/login', 'Auth::login');
-
-// Proses Login (POST)
 $routes->post('/auth/process_login', 'Auth::process_login');
-
-// Dashboard
-$routes->get('/dashboard', 'Dashboard::index');
-
-// Logout
 $routes->get('/auth/logout', 'Auth::logout');
 
+
+// --- DASHBOARD (BACKEND) ---
+$routes->get('/dashboard', 'Dashboard::index');
+
+
+// --- FITUR AKTIVITAS (CRUD) ---
 $routes->get('/aktivitas/create', 'Aktivitas::create');
 $routes->post('/aktivitas/store', 'Aktivitas::store');
+$routes->get('/aktivitas/edit/(:num)', 'Aktivitas::edit/$1');
+$routes->post('/aktivitas/update/(:num)', 'Aktivitas::update/$1');
 $routes->get('/aktivitas/delete/(:num)', 'Aktivitas::delete/$1');
 
+
+// --- FITUR PROFIL (CRUD BIODATA & PENDIDIKAN) ---
 $routes->get('/profil/edit', 'Profil::edit');
 $routes->post('/profil/update', 'Profil::update');
 
 $routes->post('/profil/add_pendidikan', 'Profil::add_pendidikan');
-$routes->post('/profil/update_pendidikan/(:num)', 'Profil::update_pendidikan/$1'); // Jalur Edit Baru
+$routes->post('/profil/update_pendidikan/(:num)', 'Profil::update_pendidikan/$1');
 $routes->get('/profil/delete_pendidikan/(:num)', 'Profil::delete_pendidikan/$1');
 
-$routes->get('/aktivitas/edit/(:num)', 'Aktivitas::edit/$1');
-$routes->post('/aktivitas/update/(:num)', 'Aktivitas::update/$1');
 
+// --- FITUR CV (FRONTEND PUBLIK) ---
 $routes->get('/cv', 'Profil::index');
-
 $routes->get('/cv/tampil/(:num)', 'Profil::tampil/$1');

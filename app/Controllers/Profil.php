@@ -121,27 +121,28 @@ class Profil extends BaseController
         return view('cv_view', $data);
     }
 
+    // Update fungsi tampil() biar ngirim data aktivitas juga
     public function tampil($nimTarget = null)
     {
         $cvModel = new CvModel();
         $pendidikanModel = new \App\Models\PendidikanModel();
 
-        // Kalau NIM kosong, coba cek session (siapa tau dia login)
-        if ($nimTarget == null) {
-            $nimTarget = session()->get('nim');
-        }
+        // Load Model Aktivitas
+        $aktivitasModel = new \App\Models\AktivitasModel();
 
-        // Kalau masih kosong juga, error
-        if ($nimTarget == null) {
-            return "NIM tidak ditemukan. Harap masukkan NIM di URL.";
-        }
+        if ($nimTarget == null) $nimTarget = session()->get('nim');
+        if ($nimTarget == null) return "NIM tidak ditemukan.";
 
         $data = [
             'cv' => $cvModel->where('nim', $nimTarget)->first(),
-            'pendidikan' => $pendidikanModel->where('nim', $nimTarget)->orderBy('tahun_lulus', 'DESC')->findAll()
+
+            // Urutkan pendidikan dari tahun lulus terbaru
+            'pendidikan' => $pendidikanModel->where('nim', $nimTarget)->orderBy('tahun_lulus', 'DESC')->findAll(),
+
+            // [TAMBAHAN POINT 2A] Ambil Aktivitas Harian
+            'aktivitas' => $aktivitasModel->where('nim', $nimTarget)->orderBy('tanggal', 'DESC')->findAll()
         ];
 
-        // Pakai view yang sama (cv_view) karena isinya emang cuma display
         return view('cv_view', $data);
     }
 }
