@@ -3,38 +3,39 @@
 namespace App\Controllers;
 
 use App\Models\CvModel;
-use App\Models\PendidikanModel; // Tambah ini
+use App\Models\PendidikanModel;
+use App\Models\AktivitasModel;
+use App\Models\PengalamanModel; // Baru
+use App\Models\SkillModel;      // Baru
 
 class Profil extends BaseController
 {
+    // --- HALAMAN EDIT PROFIL ---
     public function edit()
     {
-        $cvModel = new CvModel();
-        $pendidikanModel = new PendidikanModel(); // Load Model Pendidikan
-
         $nim = session()->get('nim');
+        $cvModel = new CvModel();
+        $pendidikanModel = new PendidikanModel();
+        $pengalamanModel = new PengalamanModel();
+        $skillModel = new SkillModel();
 
-        // 1. Ambil Data CV
+        // Ambil Data CV
         $data['cv'] = $cvModel->where('nim', $nim)->first();
         if (!$data['cv']) {
             $data['cv'] = ['nim' => $nim, 'nama' => $nim, 'email' => '', 'no_hp' => '', 'alamat' => '', 'deskripsi' => '', 'foto' => null];
         }
 
-        // 2. Ambil Data Pendidikan (Diurutkan dari tahun terbaru)
-        $data['pendidikan'] = $pendidikanModel->where('nim', $nim)
-            ->orderBy('tahun_lulus', 'DESC')
-            ->findAll();
+        // Ambil Data Lainnya
+        $data['pendidikan'] = $pendidikanModel->where('nim', $nim)->orderBy('tahun_lulus', 'DESC')->findAll();
+        $data['pengalaman'] = $pengalamanModel->where('nim', $nim)->orderBy('tahun_masuk', 'DESC')->findAll();
+        $data['skill']      = $skillModel->where('nim', $nim)->findAll();
 
         return view('form_profil', $data);
     }
 
+    // --- UPDATE BIODATA ---
     public function update()
     {
-        // ... (Logic Update Biodata SAMA SEPERTI SEBELUMNYA) ...
-        // Biar hemat tempat, copy paste aja fungsi update() yang tadi siang kamu buat.
-        // Atau kalau mau saya tulis ulang full-nya bilang aja ya.
-
-        // COPY DARI CODE SEBELUMNYA UNTUK FUNGSI UPDATE()
         $cvModel = new CvModel();
         $nim = session()->get('nim');
         $oldData = $cvModel->where('nim', $nim)->first();
@@ -56,150 +57,131 @@ class Profil extends BaseController
             $updateData['foto'] = base_url('uploads/' . $newName);
         }
 
-        if ($id) {
-            $cvModel->update($id, $updateData);
-        } else {
-            $cvModel->save($updateData);
-        }
+        if ($id) $cvModel->update($id, $updateData);
+        else $cvModel->save($updateData);
 
         return redirect()->to('/profil/edit')->with('success', 'Biodata berhasil diupdate!');
     }
 
-    // --- FITUR BARU: TAMBAH PENDIDIKAN ---
+    // --- CRUD PENDIDIKAN ---
     public function add_pendidikan()
     {
-        $pendidikanModel = new PendidikanModel();
-
-        $pendidikanModel->save([
-            'nim'          => session()->get('nim'),
-            'jenjang'      => $this->request->getPost('jenjang'),
+        $model = new PendidikanModel();
+        $model->save([
+            'nim' => session()->get('nim'),
+            'jenjang' => $this->request->getPost('jenjang'),
             'nama_sekolah' => $this->request->getPost('nama_sekolah'),
-            'jurusan'      => $this->request->getPost('jurusan'),
-            'tahun_masuk'  => $this->request->getPost('tahun_masuk'),
-            'tahun_lulus'  => $this->request->getPost('tahun_lulus'),
+            'jurusan' => $this->request->getPost('jurusan'),
+            'tahun_masuk' => $this->request->getPost('tahun_masuk'),
+            'tahun_lulus' => $this->request->getPost('tahun_lulus'),
         ]);
-
-        return redirect()->to('/profil/edit')->with('success', 'Riwayat pendidikan ditambah!');
+        return redirect()->to('/profil/edit');
     }
-
-    // --- FITUR BARU: HAPUS PENDIDIKAN ---
     public function delete_pendidikan($id)
     {
-        $pendidikanModel = new PendidikanModel();
-        $pendidikanModel->delete($id);
-        return redirect()->to('/profil/edit')->with('success', 'Data pendidikan dihapus!');
+        (new PendidikanModel())->delete($id);
+        return redirect()->to('/profil/edit');
     }
 
-    // --- FITUR BARU: UPDATE PENDIDIKAN (Buat Tombol Edit) ---
-    public function update_pendidikan($id)
+    // --- CRUD PENGALAMAN KERJA (BARU) ---
+    public function add_pengalaman()
     {
-        $pendidikanModel = new \App\Models\PendidikanModel();
-
-        $pendidikanModel->update($id, [
-            'jenjang'      => $this->request->getPost('jenjang'),
-            'nama_sekolah' => $this->request->getPost('nama_sekolah'),
-            'jurusan'      => $this->request->getPost('jurusan'),
-            'tahun_masuk'  => $this->request->getPost('tahun_masuk'),
-            'tahun_lulus'  => $this->request->getPost('tahun_lulus'),
+        $model = new PengalamanModel();
+        $model->save([
+            'nim' => session()->get('nim'),
+            'posisi' => $this->request->getPost('posisi'),
+            'perusahaan' => $this->request->getPost('perusahaan'),
+            'tahun_masuk' => $this->request->getPost('tahun_masuk'),
+            'tahun_keluar' => $this->request->getPost('tahun_keluar'),
+            'deskripsi' => $this->request->getPost('deskripsi')
         ]);
-
-        return redirect()->to('/profil/edit')->with('success', 'Data pendidikan diperbarui!');
+        return redirect()->to('/profil/edit');
     }
-
-    public function index()
+    public function delete_pengalaman($id)
     {
-        $cvModel = new CvModel();
-        $pendidikanModel = new \App\Models\PendidikanModel();
-        $nim = session()->get('nim');
-
-        // Ambil data untuk ditampilkan
-        $data = [
-            'cv' => $cvModel->where('nim', $nim)->first(),
-            'pendidikan' => $pendidikanModel->where('nim', $nim)->orderBy('tahun_lulus', 'DESC')->findAll()
-        ];
-
-        return view('cv_view', $data);
+        (new PengalamanModel())->delete($id);
+        return redirect()->to('/profil/edit');
     }
 
-    // Update fungsi tampil() biar ngirim data aktivitas juga
+    // --- CRUD SKILL (BARU) ---
+    public function add_skill()
+    {
+        $model = new SkillModel();
+        $model->save([
+            'nim' => session()->get('nim'),
+            'nama_skill' => $this->request->getPost('nama_skill')
+        ]);
+        return redirect()->to('/profil/edit');
+    }
+    public function delete_skill($id)
+    {
+        (new SkillModel())->delete($id);
+        return redirect()->to('/profil/edit');
+    }
+
+    // --- HALAMAN TAMPIL CV (FRONTEND) ---
     public function tampil($nimTarget = null)
     {
-        $cvModel = new CvModel();
-        $pendidikanModel = new \App\Models\PendidikanModel();
-        $aktivitasModel = new \App\Models\AktivitasModel();
-        $request = \Config\Services::request(); // Butuh ini buat Search/Filter
-
+        $request = \Config\Services::request();
         if ($nimTarget == null) $nimTarget = session()->get('nim');
         if ($nimTarget == null) return redirect()->to('/dashboard');
 
-        // 1. AMBIL DATA DASAR CV
-        $cvData = $cvModel->where('nim', $nimTarget)->first();
+        // Load Semua Model
+        $cvModel = new CvModel();
+        $pendidikanModel = new PendidikanModel();
+        $pengalamanModel = new PengalamanModel();
+        $skillModel = new SkillModel();
+        $aktivitasModel = new AktivitasModel();
 
-        // Cek kalau CV belum dibuat
+        // 1. DATA CV
+        $cvData = $cvModel->where('nim', $nimTarget)->first();
         if (!$cvData) {
-            $cvData = [
-                'nama' => 'Mahasiswa',
-                'nim' => $nimTarget,
-                'foto' => null,
-                'pendidikan' => [], // Inisialisasi array kosong biar gak error
-                'organisasi' => [],
-                'skill' => []
-            ];
+            $cvData = ['nama' => 'Mahasiswa', 'nim' => $nimTarget, 'foto' => null, 'pendidikan' => [], 'pengalaman' => [], 'skill' => []];
         }
 
-        // 2. AMBIL PENDIDIKAN & MASUKKAN KE DALAM ARRAY CV (FIX DISINI) ✅
-        // View mengharapkan $cv['pendidikan'], bukan $pendidikan terpisah.
-        $cvData['pendidikan'] = $pendidikanModel->where('nim', $nimTarget)
-            ->orderBy('tahun_lulus', 'DESC')
-            ->findAll();
+        // 2. MASUKKAN DATA RELASI KE CV
+        $cvData['pendidikan'] = $pendidikanModel->where('nim', $nimTarget)->orderBy('tahun_lulus', 'DESC')->findAll();
+        $cvData['pengalaman'] = $pengalamanModel->where('nim', $nimTarget)->orderBy('tahun_masuk', 'DESC')->findAll();
+        $cvData['skill']      = $skillModel->where('nim', $nimTarget)->findAll();
 
-        // 3. AMBIL AKTIVITAS (DAN FORMAT BIAR SESUAI VIEW) ✅
-        // View mengharapkan variabel bernama 'tugas', bukan 'aktivitas'.
-        // Kita juga perlu fitur Search & Filter sesuai syarat PDF.
-
+        // 3. LOGIC AKTIVITAS (FIX PAGINATION 11 -> 1)
         $keyword = $request->getGet('search');
         $filter  = $request->getGet('filter');
+        // FIX: Pastikan page default 1 kalo gak ada
         $page    = (int)($request->getGet('page') ?? 1);
+        if ($page < 1) $page = 1;
         $perPage = 10;
 
-        // Ambil dari Database
-        $rawAktivitas = $aktivitasModel->where('nim', $nimTarget)->findAll();
+        $rawAktivitas = $aktivitasModel->where('nim', $nimTarget)->orderBy('tanggal', 'DESC', 'jam', 'DESC')->findAll();
         $tugasFormatted = [];
 
         foreach ($rawAktivitas as $a) {
-            $waktu = $a['tanggal'] . ' ' . $a['jam'];
             $tugasFormatted[] = [
-                'jenis' => 'Kegiatan Pribadi', // Label manual
-                'nama'  => $a['nama_aktivitas'], // Mapping nama kolom DB ke View
-                'waktu' => $waktu,
+                'jenis' => 'Kegiatan Pribadi',
+                'nama'  => $a['nama_aktivitas'],
+                'waktu' => $a['tanggal'] . ' ' . $a['jam'],
                 'keterangan' => 'Pribadi',
-                'timestamp' => strtotime($waktu)
+                'timestamp' => strtotime($a['tanggal'] . ' ' . $a['jam'])
             ];
         }
 
-        // Filter & Search Logic (Sama kayak Dashboard)
+        // Filter
         if ($keyword) {
             $tugasFormatted = array_filter($tugasFormatted, function ($item) use ($keyword) {
                 return stripos($item['nama'], $keyword) !== false;
             });
         }
 
-        // Sorting
-        usort($tugasFormatted, function ($a, $b) {
-            return $a['timestamp'] - $b['timestamp'];
-        });
-
-        // Pagination Manual
+        // Pagination Logic
         $totalItems = count($tugasFormatted);
         $totalPages = ceil($totalItems / $perPage);
         $offset = ($page - 1) * $perPage;
         $tugasFinal = array_slice($tugasFormatted, $offset, $perPage);
 
-        // 4. KIRIM KE VIEW
         $data = [
-            'cv' => $cvData,         // Di dalamnya sudah ada ['pendidikan']
-            'tugas' => $tugasFinal,  // Namanya 'tugas' biar cocok sama View
-            'pager' => [             // Butuh ini biar tombol Next/Prev gak error
+            'cv' => $cvData,
+            'tugas' => $tugasFinal,
+            'pager' => [
                 'current' => $page,
                 'total' => $totalPages,
                 'next' => ($page < $totalPages) ? $page + 1 : null,
