@@ -5,8 +5,8 @@ namespace App\Controllers;
 use App\Models\CvModel;
 use App\Models\PendidikanModel;
 use App\Models\AktivitasModel;
-use App\Models\PengalamanModel; // Baru
-use App\Models\SkillModel;      // Baru
+use App\Models\PengalamanModel;
+use App\Models\SkillModel;
 
 class Profil extends BaseController
 {
@@ -83,7 +83,7 @@ class Profil extends BaseController
         return redirect()->to('/profil/edit');
     }
 
-    // --- CRUD PENGALAMAN KERJA (BARU) ---
+    // --- CRUD PENGALAMAN KERJA ---
     public function add_pengalaman()
     {
         $model = new PengalamanModel();
@@ -93,6 +93,7 @@ class Profil extends BaseController
             'perusahaan' => $this->request->getPost('perusahaan'),
             'tahun_masuk' => $this->request->getPost('tahun_masuk'),
             'tahun_keluar' => $this->request->getPost('tahun_keluar'),
+            // TAMBAHAN: Simpan Deskripsi
             'deskripsi' => $this->request->getPost('deskripsi')
         ]);
         return redirect()->to('/profil/edit');
@@ -103,7 +104,7 @@ class Profil extends BaseController
         return redirect()->to('/profil/edit');
     }
 
-    // --- CRUD SKILL (BARU) ---
+    // --- CRUD SKILL ---
     public function add_skill()
     {
         $model = new SkillModel();
@@ -140,19 +141,21 @@ class Profil extends BaseController
         }
 
         // 2. MASUKKAN DATA RELASI KE CV
-        $cvData['pendidikan'] = $pendidikanModel->where('nim', $nimTarget)->orderBy('tahun_lulus', 'DESC')->findAll();
-        $cvData['pengalaman'] = $pengalamanModel->where('nim', $nimTarget)->orderBy('tahun_masuk', 'DESC')->findAll();
+        $cvData['pendidikan'] = $pendidikanModel->where('nim', $nimTarget)->orderBy('id', 'DESC')->findAll();
+        $cvData['pengalaman'] = $pengalamanModel->where('nim', $nimTarget)->orderBy('id', 'DESC')->findAll();
         $cvData['skill']      = $skillModel->where('nim', $nimTarget)->findAll();
 
-        // 3. LOGIC AKTIVITAS (FIX PAGINATION 11 -> 1)
+        // 3. LOGIC AKTIVITAS
         $keyword = $request->getGet('search');
         $filter  = $request->getGet('filter');
-        // FIX: Pastikan page default 1 kalo gak ada
         $page    = (int)($request->getGet('page') ?? 1);
         if ($page < 1) $page = 1;
         $perPage = 10;
 
-        $rawAktivitas = $aktivitasModel->where('nim', $nimTarget)->orderBy('tanggal', 'DESC')->orderBy('jam', 'DESC')->findAll();
+        $rawAktivitas = $aktivitasModel->where('nim', $nimTarget)
+            ->orderBy('tanggal', 'DESC')
+            ->orderBy('jam', 'DESC')
+            ->findAll();
         $tugasFormatted = [];
 
         foreach ($rawAktivitas as $a) {

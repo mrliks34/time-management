@@ -49,3 +49,20 @@ $routes->get('/dashboard', 'Dashboard::index');
 $routes->get('/dashboard/load_data', 'Dashboard::load_data');
 
 $routes->get('/aktivitas/toggle/(:num)', 'Aktivitas::toggle_status/$1');
+
+// --- ROUTE PROFIL & CV ---
+$routes->get('/profil/edit', 'Profil::edit');
+$routes->post('/profil/update', 'Profil::update');
+$routes->get('/cv/tampil/(:num)', 'Profil::tampil/$1'); // Public View CV
+
+// 1. Route Pendidikan
+$routes->post('/profil/add_pendidikan', 'Profil::add_pendidikan');
+$routes->get('/profil/delete_pendidikan/(:num)', 'Profil::delete_pendidikan/$1');
+
+// 2. Route Pengalaman (INI YANG KURANG)
+$routes->post('/profil/add_pengalaman', 'Profil::add_pengalaman');
+$routes->get('/profil/delete_pengalaman/(:num)', 'Profil::delete_pengalaman/$1');
+
+// 3. Route Skill (INI JUGA KURANG)
+$routes->post('/profil/add_skill', 'Profil::add_skill');
+$routes->get('/profil/delete_skill/(:num)', 'Profil::delete_skill/$1');
