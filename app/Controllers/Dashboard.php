@@ -21,17 +21,20 @@ class Dashboard extends BaseController
         $page    = (int)($request->getGet('page') ?? 1);
         $perPage = 10;
 
-        // 2. LOAD DATA MENTAH
-        if (session()->get('is_logged_in')) {
-            $nimTarget = session()->get('nim');
-            $token = session()->get('token_kampus');
-            $raw_tugas = $apiModel->getTugas($token);
-            $manual_tugas = $aktivitasModel->where('nim', $nimTarget)->findAll();
-        } else {
-            $nimTarget = '23050904';
-            $raw_tugas = [];
-            $manual_tugas = [];
+        // 2. CEK LOGIN & LOAD DATA
+        // Pindahkan pengecekan login ke paling atas
+        if (!session()->get('is_logged_in')) {
+            return redirect()->to('/auth/login')->with('error', 'Silakan login dulu.');
         }
+
+        $nimTarget = session()->get('nim');
+        $token = session()->get('token_kampus');
+
+        // --- BAGIAN INI TADI HILANG, SAYA KEMBALIKAN ---
+        // Kita harus ambil data dulu sebelum diproses loop di bawah
+        $raw_tugas = $apiModel->getTugas($token);
+        $manual_tugas = $aktivitasModel->where('nim', $nimTarget)->findAll();
+        // ------------------------------------------------
 
         // 3. GABUNG DATA
         $all_tugas = [];
@@ -40,7 +43,6 @@ class Dashboard extends BaseController
         // A. Proses API
         if (!empty($raw_tugas)) {
             foreach ($raw_tugas as $t) {
-                // Filter waktu API tetap dibiarkan (opsional)
                 if (isset($t['waktu_selesai']) && strtotime($t['waktu_selesai']) < $sekarang) continue;
 
                 $nama_matkul = $t['kelas_kuliah']['mata_kuliah']['nama'] ?? 'Kuliah Umum';
@@ -57,7 +59,7 @@ class Dashboard extends BaseController
             }
         }
 
-        // B. Proses Manual (SUDAH BENAR: Filter waktu dihapus biar gak hilang pas ganti hari)
+        // B. Proses Manual
         foreach ($manual_tugas as $m) {
             $waktu_manual = $m['tanggal'] . ' ' . $m['jam'];
             $all_tugas[] = [
@@ -66,7 +68,8 @@ class Dashboard extends BaseController
                 'matkul'  => 'Kegiatan Pribadi',
                 'waktu'   => $waktu_manual,
                 'id'      => $m['id'],
-                'is_done' => $m['is_done'], // Pastikan ambil status is_done dari DB
+                // Pakai ?? 0 buat jaga-jaga kalau kolom DB belum siap
+                'is_done' => $m['is_done'] ?? 0,
                 'file_bukti' => $m['file_bukti'],
                 'timestamp' => strtotime($waktu_manual)
             ];
@@ -118,8 +121,6 @@ class Dashboard extends BaseController
             'cv'    => $cvModel->where('nim', $nimTarget)->first() ?? ['nama' => 'Mahasiswa', 'nim' => $nimTarget, 'foto' => null],
             'stats' => [
                 'persen' => $persen,
-                // PERBAIKAN: Gunakan variabel $total_chart yang baru dihitung di atas
-                // Kita tetap namakan 'total_week' biar View gak error (walau isinya semua data)
                 'total_week' => $total_chart,
                 'done_week'  => $selesai_chart
             ],
@@ -145,17 +146,16 @@ class Dashboard extends BaseController
         $page    = (int)($request->getGet('page') ?? 1);
         $perPage = 10;
 
-        // 2. LOAD DATA
-        if (session()->get('is_logged_in')) {
-            $nimTarget = session()->get('nim');
-            $token = session()->get('token_kampus');
-            $raw_tugas = $apiModel->getTugas($token);
-            $manual_tugas = $aktivitasModel->where('nim', $nimTarget)->findAll();
-        } else {
-            $nimTarget = '23050904';
-            $raw_tugas = [];
-            $manual_tugas = [];
+        // 2. LOAD DATA (KEAMANAN: Wajib Login juga disini)
+        if (!session()->get('is_logged_in')) {
+            // Kalau gak login request AJAX, balikin JSON kosong/error
+            return $this->response->setJSON(['error' => 'Unauthorized']);
         }
+
+        $nimTarget = session()->get('nim');
+        $token = session()->get('token_kampus');
+        $raw_tugas = $apiModel->getTugas($token);
+        $manual_tugas = $aktivitasModel->where('nim', $nimTarget)->findAll();
 
         // 3. GABUNG DATA
         $all_tugas = [];
@@ -179,21 +179,19 @@ class Dashboard extends BaseController
         }
         foreach ($manual_tugas as $m) {
             $waktu_manual = $m['tanggal'] . ' ' . $m['jam'];
-            // Filter waktu dihapus (BENAR)
             $all_tugas[] = [
                 'jenis' => 'MANUAL',
                 'judul' => $m['nama_aktivitas'],
                 'matkul' => 'Kegiatan Pribadi',
                 'waktu' => $waktu_manual,
                 'id' => $m['id'],
-                'is_done' => $m['is_done'],
+                'is_done' => $m['is_done'] ?? 0, // Fallback aman
                 'file_bukti' => $m['file_bukti'],
                 'timestamp' => strtotime($waktu_manual)
             ];
         }
 
-        // 4. HITUNG STATS CHART (PERBAIKAN: LOGIC DISAMAKAN DENGAN INDEX)
-        // Hitung SEMUA tugas (Hapus if 7 hari)
+        // 4. HITUNG STATS CHART (Logic Semua Data)
         $total_week = count($all_tugas);
         $done_week = 0;
 
@@ -231,9 +229,9 @@ class Dashboard extends BaseController
                 'current' => $page,
                 'total' => $totalPages,
                 'prev' => ($page > 1) ? $page - 1 : null,
-                'next' => ($page < $totalPages) ? $page - 1 : null // Typo fix: harusnya page + 1 tapi logic JS biasanya handle sendiri, amannya null
+                // PERBAIKAN: page + 1 (bukan page - 1)
+                'next' => ($page < $totalPages) ? $page + 1 : null
             ],
-            // Variable tetap 'total_week' biar JS gak kaget
             'stats' => ['persen' => $persen, 'total_week' => $total_week, 'done_week' => $done_week]
         ]);
     }

@@ -126,21 +126,87 @@ class Profil extends BaseController
     {
         $cvModel = new CvModel();
         $pendidikanModel = new \App\Models\PendidikanModel();
-
-        // Load Model Aktivitas
         $aktivitasModel = new \App\Models\AktivitasModel();
+        $request = \Config\Services::request(); // Butuh ini buat Search/Filter
 
         if ($nimTarget == null) $nimTarget = session()->get('nim');
-        if ($nimTarget == null) return "NIM tidak ditemukan.";
+        if ($nimTarget == null) return redirect()->to('/dashboard');
 
+        // 1. AMBIL DATA DASAR CV
+        $cvData = $cvModel->where('nim', $nimTarget)->first();
+
+        // Cek kalau CV belum dibuat
+        if (!$cvData) {
+            $cvData = [
+                'nama' => 'Mahasiswa',
+                'nim' => $nimTarget,
+                'foto' => null,
+                'pendidikan' => [], // Inisialisasi array kosong biar gak error
+                'organisasi' => [],
+                'skill' => []
+            ];
+        }
+
+        // 2. AMBIL PENDIDIKAN & MASUKKAN KE DALAM ARRAY CV (FIX DISINI) ✅
+        // View mengharapkan $cv['pendidikan'], bukan $pendidikan terpisah.
+        $cvData['pendidikan'] = $pendidikanModel->where('nim', $nimTarget)
+            ->orderBy('tahun_lulus', 'DESC')
+            ->findAll();
+
+        // 3. AMBIL AKTIVITAS (DAN FORMAT BIAR SESUAI VIEW) ✅
+        // View mengharapkan variabel bernama 'tugas', bukan 'aktivitas'.
+        // Kita juga perlu fitur Search & Filter sesuai syarat PDF.
+
+        $keyword = $request->getGet('search');
+        $filter  = $request->getGet('filter');
+        $page    = (int)($request->getGet('page') ?? 1);
+        $perPage = 10;
+
+        // Ambil dari Database
+        $rawAktivitas = $aktivitasModel->where('nim', $nimTarget)->findAll();
+        $tugasFormatted = [];
+
+        foreach ($rawAktivitas as $a) {
+            $waktu = $a['tanggal'] . ' ' . $a['jam'];
+            $tugasFormatted[] = [
+                'jenis' => 'Kegiatan Pribadi', // Label manual
+                'nama'  => $a['nama_aktivitas'], // Mapping nama kolom DB ke View
+                'waktu' => $waktu,
+                'keterangan' => 'Pribadi',
+                'timestamp' => strtotime($waktu)
+            ];
+        }
+
+        // Filter & Search Logic (Sama kayak Dashboard)
+        if ($keyword) {
+            $tugasFormatted = array_filter($tugasFormatted, function ($item) use ($keyword) {
+                return stripos($item['nama'], $keyword) !== false;
+            });
+        }
+
+        // Sorting
+        usort($tugasFormatted, function ($a, $b) {
+            return $a['timestamp'] - $b['timestamp'];
+        });
+
+        // Pagination Manual
+        $totalItems = count($tugasFormatted);
+        $totalPages = ceil($totalItems / $perPage);
+        $offset = ($page - 1) * $perPage;
+        $tugasFinal = array_slice($tugasFormatted, $offset, $perPage);
+
+        // 4. KIRIM KE VIEW
         $data = [
-            'cv' => $cvModel->where('nim', $nimTarget)->first(),
-
-            // Urutkan pendidikan dari tahun lulus terbaru
-            'pendidikan' => $pendidikanModel->where('nim', $nimTarget)->orderBy('tahun_lulus', 'DESC')->findAll(),
-
-            // [TAMBAHAN POINT 2A] Ambil Aktivitas Harian
-            'aktivitas' => $aktivitasModel->where('nim', $nimTarget)->orderBy('tanggal', 'DESC')->findAll()
+            'cv' => $cvData,         // Di dalamnya sudah ada ['pendidikan']
+            'tugas' => $tugasFinal,  // Namanya 'tugas' biar cocok sama View
+            'pager' => [             // Butuh ini biar tombol Next/Prev gak error
+                'current' => $page,
+                'total' => $totalPages,
+                'next' => ($page < $totalPages) ? $page + 1 : null,
+                'prev' => ($page > 1) ? $page - 1 : null,
+                'params' => "&search=$keyword&filter=$filter"
+            ],
+            'filters' => ['search' => $keyword, 'filter' => $filter ?? 'ALL']
         ];
 
         return view('cv_view', $data);
