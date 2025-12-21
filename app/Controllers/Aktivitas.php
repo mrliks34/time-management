@@ -111,4 +111,24 @@ class Aktivitas extends BaseController
 
         return redirect()->to('/dashboard')->with('success', 'Aktivitas berhasil diupdate!');
     }
+
+    // --- FITUR BARU: AUTO-SAVE CHECKLIST ---
+    public function toggle_status($id)
+    {
+        // 1. Cek Data
+        $model = new \App\Models\AktivitasModel();
+        $tugas = $model->find($id);
+
+        if (!$tugas) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Tugas tidak ditemukan']);
+        }
+
+        // 2. Balik Statusnya (Kalau 1 jadi 0, Kalau 0 jadi 1)
+        $newStatus = ($tugas['is_done'] == 1) ? 0 : 1;
+
+        // 3. Simpan ke Database
+        $model->update($id, ['is_done' => $newStatus]);
+
+        return $this->response->setJSON(['success' => true, 'new_status' => $newStatus]);
+    }
 }

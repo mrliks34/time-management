@@ -216,7 +216,9 @@
                             ?>
 
                             <div class="task-card d-flex align-items-center task-item mb-3"
-                                data-weekly="<?= $isWeekly ? 'true' : 'false' ?>">
+                                data-weekly="true"
+                                data-id="<?= $t['id'] ?>"
+                                data-jenis="<?= $t['jenis'] ?>">
 
                                 <div class="me-3">
                                     <input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" <?= $t['is_done'] ? 'checked' : '' ?>>
@@ -358,7 +360,11 @@
                 }
 
                 html += `
-                <div class="task-card d-flex align-items-center task-item mb-3" data-weekly="${isWeekly}">
+                <div class="task-card d-flex align-items-center task-item mb-3" 
+                     data-weekly="${isWeekly}" 
+                     data-id="${t.id}" 
+                     data-jenis="${t.jenis}">
+                     
                     <div class="me-3">
                         <input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" ${t.is_done ? 'checked' : ''}>
                     </div>
@@ -415,9 +421,17 @@
             document.getElementById('progressCircle').setAttribute('stroke-dasharray', percent + ", 100");
         }
 
-        function updateChartClient(checkbox) {
-            const isWeeklyTask = checkbox.closest('.task-item').getAttribute('data-weekly') === 'true';
+        // --- UPDATE: FUNGSI CHECKLIST DENGAN AUTO-SAVE ---
+        async function updateChartClient(checkbox) {
+            const taskItem = checkbox.closest('.task-item');
             const card = checkbox.closest('.task-card');
+
+            // Ambil ID dan Jenis Tugas dari attribute data (Perlu update HTML dikit nanti)
+            // Kita ambil ID dari tombol delete/edit terdekat kalau belum ada di attribute
+            // TAPI CARA PALING AMAN: Kita taruh ID di HTML renderTaskList
+
+            // Cek Logic Visual Dulu (Biar cepet responsif)
+            const isWeeklyTask = taskItem.getAttribute('data-weekly') === 'true';
 
             if (checkbox.checked) {
                 card.style.opacity = '0.5';
@@ -426,9 +440,35 @@
                 card.style.opacity = '1';
                 if (isWeeklyTask) doneWeekly--;
             }
+
+            // Fix Bug Minus
             if (doneWeekly < 0) doneWeekly = 0;
             if (doneWeekly > totalWeekly) doneWeekly = totalWeekly;
-            renderChart();
+
+            renderChart(); // Update Chart Visual
+
+            // --- PROSES SIMPAN KE DATABASE (AUTO SAVE) ---
+            // Kita ambil ID tugas dari attribute data-id yang akan kita pasang
+            const idTugas = taskItem.getAttribute('data-id');
+            const jenisTugas = taskItem.getAttribute('data-jenis'); // API atau MANUAL
+
+            // Cuma simpan kalau ini Tugas Manual (Database)
+            if (jenisTugas === 'MANUAL' && idTugas) {
+                try {
+                    // Kirim request ke server
+                    await fetch(`<?= base_url('aktivitas/toggle/') ?>/${idTugas}`, {
+                        method: 'GET',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    console.log('Status tersimpan!');
+                } catch (error) {
+                    console.error('Gagal menyimpan status:', error);
+                    alert('Gagal menyimpan status koneksi error.');
+                }
+            }
         }
 
         // Event Listener buat Search & Filter

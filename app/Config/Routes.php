@@ -47,3 +47,5 @@ $routes->get('/cv/tampil/(:num)', 'Profil::tampil/$1');
 
 $routes->get('/dashboard', 'Dashboard::index');
 $routes->get('/dashboard/load_data', 'Dashboard::load_data');
+
+$routes->get('/aktivitas/toggle/(:num)', 'Aktivitas::toggle_status/$1');
