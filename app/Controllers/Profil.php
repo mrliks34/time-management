@@ -152,7 +152,7 @@ class Profil extends BaseController
         if ($page < 1) $page = 1;
         $perPage = 10;
 
-        $rawAktivitas = $aktivitasModel->where('nim', $nimTarget)->orderBy('tanggal', 'DESC', 'jam', 'DESC')->findAll();
+        $rawAktivitas = $aktivitasModel->where('nim', $nimTarget)->orderBy('tanggal', 'DESC')->orderBy('jam', 'DESC')->findAll();
         $tugasFormatted = [];
 
         foreach ($rawAktivitas as $a) {
