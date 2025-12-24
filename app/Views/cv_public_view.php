@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contoh Public CV - Mahasiswa UYM</title>
     <link href="<?= base_url('assets/css/bootstrap.min.css') ?>" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -12,14 +12,15 @@
             background: #f4f7f6;
             font-family: 'Poppins', sans-serif;
             padding-bottom: 50px;
+            color: #333;
         }
 
         .card-box {
             background: #fff;
             border-radius: 12px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
             padding: 30px;
-            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
         }
 
         .profile-img {
@@ -27,20 +28,18 @@
         }
 
         h2 {
-            font-size: 1.8rem;
+            font-weight: 700;
             margin-bottom: 5px;
         }
 
         h5 {
-            font-size: 1.1rem;
+            font-weight: 700;
+            color: #007bff;
+            text-transform: uppercase;
+            font-size: 1rem;
             margin-bottom: 15px;
         }
 
-        hr {
-            margin: 1.5rem 0;
-        }
-
-        /* PITA CONTOH (KHUSUS PUBLIC) */
         .ribbon {
             position: fixed;
             top: 25px;
@@ -56,14 +55,46 @@
             border: 2px dashed #000;
         }
 
+        @media print {
+            body {
+                background: white;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .no-print,
+            .ribbon {
+                display: none !important;
+            }
+
+            .card-box {
+                box-shadow: none;
+                border: none;
+                padding: 0;
+                margin: 0;
+            }
+
+            .page-break {
+                page-break-before: always;
+            }
+
+            a {
+                text-decoration: none;
+                color: #000;
+            }
+
+            .hide-nim-print {
+                display: none !important;
+            }
+        }
+
         @media (max-width: 768px) {
             .card-box {
                 padding: 20px;
             }
 
             .profile-img {
-                width: 90px;
-                height: 90px;
+                width: 100px;
+                height: 100px;
             }
 
             .ribbon {
@@ -77,118 +108,159 @@
 
     <div class="ribbon">CONTOH</div>
 
-    <div class="container mt-4">
-        <div class="d-flex justify-content-end">
-            <a href="<?= base_url('auth/login') ?>" class="btn btn-primary rounded-pill btn-sm fw-bold px-4 shadow">
-                <i class="fas fa-sign-in-alt me-2"></i> Login Mahasiswa
-            </a>
+    <div class="container mt-3 mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center bg-white p-3 rounded shadow-sm">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark fw-bold">PUBLIC PREVIEW</span>
+                <div class="form-check form-switch m-0 ms-2 d-none d-md-block">
+                    <input class="form-check-input" type="checkbox" id="toggleNim">
+                    <label class="form-check-label small text-muted" for="toggleNim">Hide NIM (Print)</label>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button onclick="window.print()" class="btn btn-outline-dark btn-sm rounded-pill fw-bold px-3"><i class="fas fa-print"></i></button>
+                <a href="<?= base_url('auth/login') ?>" class="btn btn-primary btn-sm rounded-pill fw-bold px-4 shadow-sm"><i class="fas fa-sign-in-alt me-1"></i> Login Mahasiswa</a>
+            </div>
         </div>
     </div>
 
     <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-9">
-                <div class="card-box">
-                    <div class="text-center mb-3">
-                        <img src="<?= $cv['foto'] ?>" class="rounded-circle mb-3 border profile-img" width="120" height="120">
-                        <h2 class="fw-bold"><?= $cv['nama'] ?></h2>
-                        <p class="text-primary fw-bold mb-1"><?= $cv['nim'] ?></p>
-                        <p class="text-muted small mx-auto mb-2" style="max-width: 600px;"><?= $cv['deskripsi'] ?></p>
+        <div class="card-box">
+            <div class="text-center mb-4">
+                <img src="<?= $cv['foto'] ?>" class="rounded-circle mb-3 border profile-img" width="130" height="130">
+                <h2><?= $cv['nama'] ?></h2>
+                <p class="text-primary fw-bold mb-1" id="nim-container"><?= $cv['nim'] ?> • Mahasiswa UYM</p>
+                <p class="text-muted small mx-auto mb-2" style="max-width: 600px;"><?= $cv['deskripsi'] ?></p>
+                <div class="d-flex justify-content-center gap-2 mt-2 flex-wrap small">
+                    <span class="badge bg-light text-dark border"><i class="fas fa-envelope me-1"></i> <?= $cv['email'] ?></span>
+                    <span class="badge bg-light text-dark border"><i class="fas fa-phone me-1"></i> <?= $cv['no_hp'] ?></span>
+                    <span class="badge bg-light text-dark border"><i class="fas fa-map-marker-alt me-1"></i> <?= $cv['alamat'] ?></span>
+                </div>
+            </div>
 
-                        <div class="d-flex justify-content-center gap-2 mt-2 flex-wrap small">
-                            <span class="badge bg-light text-dark border"><i class="fas fa-envelope me-1"></i> <?= $cv['email'] ?></span>
-                            <span class="badge bg-light text-dark border"><i class="fas fa-phone me-1"></i> <?= $cv['no_hp'] ?></span>
-                            <span class="badge bg-light text-dark border"><i class="fas fa-map-marker-alt me-1"></i> <?= $cv['alamat'] ?></span>
-                        </div>
-                    </div>
+            <hr>
 
-                    <hr>
-
-                    <div class="row">
-                        <div class="col-md-7 border-end-md">
-                            <h5 class="fw-bold text-primary"><i class="fas fa-graduation-cap me-2"></i> Pendidikan</h5>
-                            <?php foreach ($cv['pendidikan'] as $edu): ?>
-                                <div class="mb-3 ps-2 border-start border-3 border-primary">
-                                    <div class="d-flex justify-content-between">
-                                        <h6 class="fw-bold mb-0"><?= $edu['nama_sekolah'] ?></h6>
-                                        <small class="text-muted fw-bold"><?= $edu['tahun_masuk'] ?> - <?= $edu['tahun_lulus'] ?></small>
-                                    </div>
-                                    <small class="text-dark d-block"><?= $edu['jenjang'] ?> • <?= $edu['jurusan'] ?></small>
-                                </div>
-                            <?php endforeach; ?>
-
-                            <h5 class="fw-bold text-success mt-4"><i class="fas fa-briefcase me-2"></i> Pengalaman</h5>
-                            <?php foreach ($cv['pengalaman'] as $exp): ?>
-                                <div class="mb-3 ps-2 border-start border-3 border-success">
-                                    <div class="d-flex justify-content-between">
-                                        <h6 class="fw-bold mb-0"><?= $exp['posisi'] ?></h6>
-                                        <small class="text-muted fw-bold"><?= $exp['tahun_masuk'] ?> - <?= $exp['tahun_keluar'] ?></small>
-                                    </div>
-                                    <small class="text-dark d-block mb-1"><?= $exp['perusahaan'] ?></small>
-                                    <p class="small text-muted mb-0 fst-italic">"<?= $exp['deskripsi'] ?>"</p>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-
-                        <div class="col-md-5 ps-md-4 mt-3 mt-md-0">
-                            <h5 class="fw-bold text-info"><i class="fas fa-tools me-2"></i> Keahlian</h5>
-                            <div class="d-flex flex-wrap gap-2">
-                                <?php foreach ($cv['skill'] as $s): ?>
-                                    <span class="badge bg-info bg-opacity-10 text-dark border border-info rounded-pill px-3 py-1 small"><?= $s['nama_skill'] ?></span>
-                                <?php endforeach; ?>
+            <div class="row">
+                <div class="col-md-7 pe-md-4 border-end-md">
+                    <h5><i class="fas fa-graduation-cap me-2"></i> PENDIDIKAN</h5>
+                    <?php foreach ($cv['pendidikan'] as $edu): ?>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between fw-bold">
+                                <span><?= $edu['nama_sekolah'] ?></span>
+                                <span class="small text-muted"><?= $edu['tahun_masuk'] ?> - <?= $edu['tahun_lulus'] ?></span>
                             </div>
+                            <small class="text-dark d-block"><?= $edu['jenjang'] ?> • <?= $edu['jurusan'] ?></small>
+                            <?php if (!empty($edu['deskripsi'])): ?><p class="small text-muted mt-1 mb-0 fst-italic">"<?= $edu['deskripsi'] ?>"</p><?php endif; ?>
                         </div>
-                    </div>
+                    <?php endforeach; ?>
+
+                    <h5 class="mt-4"><i class="fas fa-briefcase me-2"></i> PENGALAMAN & ORGANISASI</h5>
+                    <?php foreach ($cv['pengalaman'] as $exp): ?>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between fw-bold">
+                                <span><?= $exp['posisi'] ?></span>
+                                <span class="small text-muted"><?= $exp['tahun_masuk'] ?> - <?= $exp['tahun_keluar'] ?></span>
+                            </div>
+                            <small class="text-dark d-block fw-bold"><?= $exp['perusahaan'] ?></small>
+                            <p class="small text-muted fst-italic mb-0">"<?= $exp['deskripsi'] ?>"</p>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
 
-                <div class="card-box mt-3">
-                    <h5 class="fw-bold mb-3"><i class="fas fa-calendar-check me-2 text-primary"></i> Aktivitas (Contoh)</h5>
-                    <form action="" method="get" class="row g-2 mb-3">
-                        <div class="col-9"><input type="text" name="search" class="form-control form-control-sm rounded-pill" placeholder="🔍 Cari..." value="<?= esc($filters['search'] ?? '') ?>"></div>
-                        <div class="col-3"><button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">Cari</button></div>
-                    </form>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover align-middle small">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>No</th>
-                                    <th>Waktu</th>
-                                    <th>Aktivitas</th>
-                                    <th>Kategori</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php if (empty($tugas)): ?><tr>
-                                        <td colspan="4" class="text-center py-3">Kosong.</td>
-                                    </tr><?php else: ?>
-                                    <?php $no = 1 + (($pager['current'] - 1) * 10); ?>
-                                    <?php foreach ($tugas as $t): ?>
-                                        <tr>
-                                            <td><?= $no++ ?></td>
-                                            <td><?= $t['waktu'] ?></td>
-                                            <td class="fw-bold"><?= $t['nama'] ?></td>
-                                            <td><span class="badge bg-primary bg-opacity-75"><?= $t['jenis'] ?></span></td>
-                                        </tr>
-                                <?php endforeach;
-                                        endif; ?>
-                            </tbody>
-                        </table>
+                <div class="col-md-5 ps-md-4 mt-3 mt-md-0">
+                    <h5><i class="fas fa-tools me-2"></i> KEAHLIAN</h5>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        <?php foreach ($cv['skill'] as $s): ?>
+                            <span class="badge bg-light text-dark border px-3 py-2 fw-normal"><?= is_array($s) ? $s['nama_skill'] : $s ?></span>
+                        <?php endforeach; ?>
                     </div>
-                    <?php if ($pager['total'] > 1): ?>
-                        <div class="d-flex justify-content-center gap-2 mt-3">
-                            <a href="?page=<?= $pager['prev'] ?><?= $pager['params'] ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3 <?= !$pager['prev'] ? 'disabled' : '' ?>">Prev</a>
-                            <span class="btn btn-sm btn-light border rounded-pill px-3"><?= $pager['current'] ?></span>
-                            <a href="?page=<?= $pager['next'] ?><?= $pager['params'] ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3 <?= !$pager['next'] ? 'disabled' : '' ?>">Next</a>
-                        </div>
-                    <?php endif; ?>
-                </div>
-
-                <div class="text-center mt-4 mb-5 text-muted small">
-                    <p>Halaman ini adalah contoh publik. <a href="<?= base_url('auth/login') ?>">Login</a> untuk membuat CV Anda sendiri.</p>
+                    <div class="p-3 bg-light rounded text-center border no-print">
+                        <small class="text-muted fw-bold d-block">Kampus</small><span>Universitas Yatsi Madani</span>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <div class="card-box mt-3 page-break">
+            <h5 class="text-primary mb-3">AKTIVITAS & PORTOFOLIO (CONTOH)</h5>
+
+            <form action="" method="get" class="row g-2 mb-3 no-print">
+                <div class="col-md-5 col-12"><input type="text" name="search" class="form-control form-control-sm rounded-pill" placeholder="🔍 Cari aktivitas..." value="<?= esc($filters['search'] ?? '') ?>"></div>
+                <div class="col-md-3 col-6">
+                    <select name="filter" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                        <option value="ALL" <?= ($filters['filter'] == 'ALL') ? 'selected' : '' ?>>Semua Tipe</option>
+                        <option value="Tugas Kuliah" <?= ($filters['filter'] == 'Tugas Kuliah') ? 'selected' : '' ?>>Tugas Kuliah</option>
+                        <option value="Kegiatan Pribadi" <?= ($filters['filter'] == 'Kegiatan Pribadi') ? 'selected' : '' ?>>Pribadi</option>
+                    </select>
+                </div>
+                <div class="col-md-3 col-6">
+                    <select name="sort" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                        <option value="terbaru" <?= ($filters['sort'] == 'terbaru') ? 'selected' : '' ?>>Terbaru</option>
+                        <option value="terlama" <?= ($filters['sort'] == 'terlama') ? 'selected' : '' ?>>Terlama</option>
+                        <option value="az" <?= ($filters['sort'] == 'az') ? 'selected' : '' ?>>A-Z</option>
+                        <option value="za" <?= ($filters['sort'] == 'za') ? 'selected' : '' ?>>Z-A</option>
+                    </select>
+                </div>
+                <div class="col-md-1 col-12"><button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill"><i class="fas fa-search"></i></button></div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="5%" class="text-center">No</th>
+                            <th width="20%">Waktu</th>
+                            <th>Aktivitas</th>
+                            <th width="15%" class="text-center">Bukti</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($tugas)): ?><tr>
+                                <td colspan="4" class="text-center py-3">Tidak ada data.</td>
+                            </tr><?php else: ?>
+                            <?php $no = 1 + (($pager['current'] - 1) * 10);
+                                    foreach ($tugas as $t): ?>
+                                <tr>
+                                    <td class="text-center"><?= $no++ ?></td>
+                                    <td><?= date('d M Y, H:i', strtotime($t['waktu'])) ?></td>
+                                    <td>
+                                        <div class="fw-bold"><?= $t['nama'] ?></div>
+                                        <?php $bg = ($t['jenis'] == 'Tugas Kuliah') ? 'bg-danger text-danger' : 'bg-primary text-primary'; ?>
+                                        <span class="badge <?= $bg ?> bg-opacity-10 border"><?= $t['jenis'] ?></span>
+                                    </td>
+                                    <td class="text-center"><span class="text-muted small">-</span></td>
+                                </tr>
+                        <?php endforeach;
+                                endif; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <?php if ($pager['total'] > 1): ?>
+                <div class="d-flex justify-content-center gap-2 mt-3 no-print">
+                    <a href="?page=<?= $pager['prev'] ?><?= $pager['params'] ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3 <?= !$pager['prev'] ? 'disabled' : '' ?>">Prev</a>
+                    <span class="btn btn-sm btn-light border rounded-pill px-3"><?= $pager['current'] ?></span>
+                    <a href="?page=<?= $pager['next'] ?><?= $pager['params'] ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3 <?= !$pager['next'] ? 'disabled' : '' ?>">Next</a>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <div class="text-center small text-muted mt-4 no-print mb-5">&copy; <?= date('Y') ?> Mahasiswa UYM (Public Preview)</div>
     </div>
+
+    <script>
+        const nimToggle = document.getElementById('toggleNim');
+        const nimContainer = document.getElementById('nim-container');
+        if (nimToggle) {
+            nimToggle.addEventListener('change', function() {
+                if (this.checked) {
+                    nimContainer.classList.add('hide-nim-print');
+                } else {
+                    nimContainer.classList.remove('hide-nim-print');
+                }
+            });
+        }
+    </script>
 </body>
 
 </html>

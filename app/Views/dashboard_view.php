@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link href="<?= base_url('assets/css/bootstrap.min.css') ?>" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
             background-color: #f4f7f6;
@@ -50,8 +51,8 @@
         }
 
         .chart-wrapper {
-            width: 100px;
-            height: 100px;
+            width: 80px;
+            height: 80px;
             position: relative;
         }
 
@@ -104,12 +105,12 @@
                     </div>
                 </div>
 
-                <div class="card-box text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                    <div class="d-flex justify-content-between align-items-center">
+                <div class="card-box mb-4 text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
                         <div>
-                            <h5 class="fw-bold mb-1">Bulan Ini</h5>
-                            <small class="text-white-50">Tugas Selesai</small>
-                            <h2 class="mt-2 mb-0" id="progressText"><?= $stats['persen'] ?>%</h2>
+                            <h5 class="fw-bold mb-0">Progress</h5>
+                            <small class="text-white-50">Semua Tugas</small>
+                            <h2 class="mt-1 mb-0" id="progressText"><?= $stats['persen'] ?>%</h2>
                         </div>
                         <div class="chart-wrapper">
                             <svg viewBox="0 0 36 36" class="circular-chart">
@@ -118,15 +119,19 @@
                             </svg>
                         </div>
                     </div>
+                    <div class="border-top border-white border-opacity-25 pt-3">
+                        <h6 class="fw-bold mb-2 small"><i class="fas fa-chart-bar me-1"></i> Aktivitas Minggu Ini</h6>
+                        <div style="height: 120px;">
+                            <canvas id="weeklyChart"></canvas>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <div class="col-lg-8">
                 <div class="card-box mb-4 py-3">
                     <div class="row g-2">
-                        <div class="col-md-5">
-                            <input type="text" id="inputSearch" class="form-control rounded-pill bg-light border-0" placeholder="🔍 Cari tugas..." value="">
-                        </div>
+                        <div class="col-md-5"><input type="text" id="inputSearch" class="form-control rounded-pill bg-light border-0" placeholder="🔍 Cari tugas..." value=""></div>
                         <div class="col-md-2">
                             <select id="inputFilter" class="form-select rounded-pill bg-light border-0">
                                 <option value="ALL">Semua</option>
@@ -142,9 +147,7 @@
                                 <option value="za">Z-A</option>
                             </select>
                         </div>
-                        <div class="col-md-3">
-                            <a href="<?= base_url('aktivitas/create') ?>" class="btn btn-primary w-100 rounded-pill fw-bold"><i class="fas fa-plus"></i> Tambah</a>
-                        </div>
+                        <div class="col-md-3"><a href="<?= base_url('aktivitas/create') ?>" class="btn btn-primary w-100 rounded-pill fw-bold"><i class="fas fa-plus"></i> Tambah</a></div>
                     </div>
                 </div>
 
@@ -160,29 +163,20 @@
                         <?php foreach ($tugas as $t): ?>
                             <?php
                             $badgeColor = ($t['jenis'] == 'API') ? 'text-danger bg-danger bg-opacity-10' : 'text-primary bg-primary bg-opacity-10';
-                            $waktu = date('d M, H:i', strtotime($t['waktu']));
-
-                            // LOGIC TAMPILAN PUDAR (PHP)
+                            $waktu = date('d M Y, H:i', strtotime($t['waktu']));
                             $opacity = $t['is_done'] ? '0.5' : '1';
                             $textDecor = $t['is_done'] ? 'text-decoration-line-through text-muted' : 'text-dark';
                             $bgCard = $t['is_done'] ? '#f9f9f9' : '#fff';
                             ?>
                             <div class="task-card d-flex align-items-center task-item mb-3" style="opacity: <?= $opacity ?>; background: <?= $bgCard ?>;" data-id="<?= $t['id'] ?>" data-jenis="<?= $t['jenis'] ?>">
-                                <div class="me-3">
-                                    <input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" <?= $t['is_done'] ? 'checked' : '' ?> <?= $t['jenis'] == 'API' ? 'disabled' : '' ?>>
-                                </div>
+                                <div class="me-3"><input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" <?= $t['is_done'] ? 'checked' : '' ?> <?= $t['jenis'] == 'API' ? 'disabled' : '' ?>></div>
                                 <div class="flex-grow-1" style="min-width: 0;">
                                     <h6 class="fw-bold mb-1 text-truncate <?= $textDecor ?>"><?= $t['judul'] ?></h6>
-                                    <small class="text-muted fw-bold text-truncate d-block">
-                                        <span class="badge <?= $badgeColor ?> me-1" style="font-size: 0.7rem;"><?= $t['jenis'] == 'API' ? 'Kampus' : 'Pribadi' ?></span> <?= $t['matkul'] ?>
-                                    </small>
+                                    <small class="text-muted fw-bold text-truncate d-block"><span class="badge <?= $badgeColor ?> me-1" style="font-size: 0.7rem;"><?= $t['jenis'] == 'API' ? 'Kampus' : 'Pribadi' ?></span> <?= $t['matkul'] ?></small>
                                 </div>
-                                <div class="text-end ms-2 d-flex align-items-center gap-2">
-                                    <span class="small text-muted fw-bold"><?= $waktu ?></span>
+                                <div class="text-end ms-2 d-flex align-items-center gap-2"><span class="small text-muted fw-bold"><?= $waktu ?></span>
                                     <?php if ($t['jenis'] == 'MANUAL'): ?>
-                                        <?php if ($t['file_bukti']): ?>
-                                            <a href="<?= $t['file_bukti'] ?>" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1"><i class="fas fa-image"></i></a>
-                                        <?php endif; ?>
+                                        <?php if ($t['file_bukti']): ?><a href="<?= $t['file_bukti'] ?>" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1"><i class="fas fa-image"></i></a><?php endif; ?>
                                         <a href="<?= base_url('aktivitas/edit/' . $t['id']) ?>" class="text-warning btn btn-sm btn-light border py-0 px-1"><i class="fas fa-pen"></i></a>
                                         <a href="<?= base_url('aktivitas/delete/' . $t['id']) ?>" class="text-danger btn btn-sm btn-light border py-0 px-1" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>
                                     <?php endif; ?>
@@ -205,9 +199,49 @@
     </div>
 
     <script>
-        // INIT VARS
         let totalWeekly = <?= $stats['total_week'] ?>;
         let doneWeekly = <?= $stats['done_week'] ?>;
+
+        // INIT BAR CHART
+        const ctx = document.getElementById('weeklyChart').getContext('2d');
+        let weeklyChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+                datasets: [{
+                    label: 'Tugas',
+                    data: <?= json_encode($dailyStats ?? []) ?>,
+                    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                    borderRadius: 4,
+                    barThickness: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#fff',
+                            font: {
+                                size: 9
+                            }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        display: false
+                    }
+                }
+            }
+        });
 
         async function loadData(page = 1) {
             const search = document.getElementById('inputSearch').value;
@@ -221,11 +255,14 @@
 
                 renderTaskList(data.tugas);
                 renderPagination(data.pager);
-
-                // Update Vars for Chart
                 totalWeekly = data.stats.total_week;
                 doneWeekly = data.stats.done_week;
                 renderChart();
+
+                // Update Bar Chart
+                weeklyChart.data.datasets[0].data = data.dailyStats;
+                weeklyChart.update();
+
             } catch (e) {
                 console.error(e);
             }
@@ -243,23 +280,19 @@
                 const badgeColor = (t.jenis === 'API') ? 'text-danger bg-danger bg-opacity-10' : 'text-primary bg-primary bg-opacity-10';
                 const dateStr = new Date(t.waktu).toLocaleDateString('id-ID', {
                     day: '2-digit',
-                    month: 'short'
+                    month: 'short',
+                    year: 'numeric'
                 }) + ', ' + new Date(t.waktu).toLocaleTimeString('id-ID', {
                     hour: '2-digit',
                     minute: '2-digit'
                 });
-
                 let btns = '';
                 if (t.jenis === 'MANUAL') {
-                    btns = `${t.file_bukti ? `<a href="${t.file_bukti}" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1"><i class="fas fa-image"></i></a>` : ''}
-                            <a href="<?= base_url('aktivitas/edit/') ?>/${t.id}" class="text-warning btn btn-sm btn-light border py-0 px-1"><i class="fas fa-pen"></i></a>
-                            <a href="<?= base_url('aktivitas/delete/') ?>/${t.id}" class="text-danger btn btn-sm btn-light border py-0 px-1" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>`;
+                    btns = `${t.file_bukti ? `<a href="${t.file_bukti}" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1"><i class="fas fa-image"></i></a>` : ''} <a href="<?= base_url('aktivitas/edit/') ?>/${t.id}" class="text-warning btn btn-sm btn-light border py-0 px-1"><i class="fas fa-pen"></i></a> <a href="<?= base_url('aktivitas/delete/') ?>/${t.id}" class="text-danger btn btn-sm btn-light border py-0 px-1" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>`;
                 }
-
                 const opacity = t.is_done ? '0.5' : '1';
                 const decor = t.is_done ? 'text-decoration-line-through text-muted' : 'text-dark';
                 const bg = t.is_done ? '#f9f9f9' : '#fff';
-
                 html += `<div class="task-card d-flex align-items-center task-item mb-3" style="opacity: ${opacity}; background: ${bg};" data-id="${t.id}" data-jenis="${t.jenis}">
                             <div class="me-3"><input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" ${t.is_done ? 'checked' : ''} ${t.jenis === 'API' ? 'disabled' : ''}></div>
                             <div class="flex-grow-1" style="min-width: 0;">
@@ -275,10 +308,7 @@
         function renderPagination(pager) {
             const container = document.getElementById('paginationWrapper');
             if (pager.total > 1) {
-                container.innerHTML = `<div class="d-flex justify-content-center gap-2 mt-4">
-                    <button class="btn btn-white border rounded-pill px-4 shadow-sm" onclick="loadData(${pager.prev})" ${!pager.prev ? 'disabled' : ''}><i class="fas fa-chevron-left"></i> Prev</button>
-                    <button class="btn btn-primary rounded-pill px-4 shadow-sm" onclick="loadData(${pager.next})" ${!pager.next ? 'disabled' : ''}>Next <i class="fas fa-chevron-right"></i></button>
-                </div>`;
+                container.innerHTML = `<div class="d-flex justify-content-center gap-2 mt-4"><button class="btn btn-white border rounded-pill px-4 shadow-sm" onclick="loadData(${pager.prev})" ${!pager.prev ? 'disabled' : ''}><i class="fas fa-chevron-left"></i> Prev</button><button class="btn btn-primary rounded-pill px-4 shadow-sm" onclick="loadData(${pager.next})" ${!pager.next ? 'disabled' : ''}>Next <i class="fas fa-chevron-right"></i></button></div>`;
             } else {
                 container.innerHTML = '';
             }
@@ -297,7 +327,6 @@
             const item = checkbox.closest('.task-item');
             const id = item.getAttribute('data-id');
             const jenis = item.getAttribute('data-jenis');
-
             if (checkbox.checked) {
                 doneWeekly++;
                 item.style.opacity = '0.5';
@@ -310,7 +339,6 @@
                 item.querySelector('h6').className = 'fw-bold mb-1 text-truncate text-dark';
             }
             renderChart();
-
             if (jenis === 'MANUAL') {
                 try {
                     await fetch(`<?= base_url('aktivitas/toggle/') ?>/${id}`);
@@ -320,7 +348,6 @@
             }
         }
 
-        // LISTENERS
         document.getElementById('inputSearch').addEventListener('keyup', () => loadData(1));
         document.getElementById('inputFilter').addEventListener('change', () => loadData(1));
         document.getElementById('inputSort').addEventListener('change', () => loadData(1));

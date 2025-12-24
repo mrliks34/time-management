@@ -169,18 +169,22 @@
             <h5 class="text-primary mb-3">AKTIVITAS & PORTOFOLIO</h5>
 
             <form action="" method="get" class="row g-2 mb-3 no-print">
-                <div class="col-md-6 col-8">
-                    <input type="text" name="search" class="form-control form-control-sm rounded-pill" placeholder="🔍 Cari aktivitas..." value="<?= esc($filters['search'] ?? '') ?>">
-                </div>
-                <div class="col-md-4 col-4">
+                <div class="col-md-5 col-12"><input type="text" name="search" class="form-control form-control-sm rounded-pill" placeholder="🔍 Cari aktivitas..." value="<?= esc($filters['search'] ?? '') ?>"></div>
+                <div class="col-md-3 col-6">
                     <select name="filter" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
-                        <option value="ALL" <?= ($filters['filter'] == 'ALL') ? 'selected' : '' ?>>Semua</option>
+                        <option value="ALL" <?= ($filters['filter'] == 'ALL') ? 'selected' : '' ?>>Semua Tipe</option>
                         <option value="Kegiatan Pribadi" <?= ($filters['filter'] == 'Kegiatan Pribadi') ? 'selected' : '' ?>>Pribadi</option>
                     </select>
                 </div>
-                <div class="col-md-2 col-12">
-                    <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">Cari</button>
+                <div class="col-md-3 col-6">
+                    <select name="sort" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                        <option value="terbaru" <?= ($filters['sort'] == 'terbaru') ? 'selected' : '' ?>>Terbaru</option>
+                        <option value="terlama" <?= ($filters['sort'] == 'terlama') ? 'selected' : '' ?>>Terlama</option>
+                        <option value="az" <?= ($filters['sort'] == 'az') ? 'selected' : '' ?>>A-Z</option>
+                        <option value="za" <?= ($filters['sort'] == 'za') ? 'selected' : '' ?>>Z-A</option>
+                    </select>
                 </div>
+                <div class="col-md-1 col-12"><button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill"><i class="fas fa-search"></i></button></div>
             </form>
 
             <div class="table-responsive">
