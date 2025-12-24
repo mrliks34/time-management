@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CV - <?= $cv['nama'] ?? 'Mahasiswa' ?></title>
+    <title>Curriculum Vitae - <?= $cv['nama'] ?? 'Mahasiswa' ?></title>
     <link href="<?= base_url('assets/css/bootstrap.min.css') ?>" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -12,15 +12,14 @@
             background: #f4f7f6;
             font-family: 'Poppins', sans-serif;
             padding-bottom: 50px;
-            color: #222;
+            color: #333;
         }
 
-        /* Layout Padat */
         .card-box {
             background: #fff;
-            border-radius: 8px;
-            padding: 25px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
             margin-bottom: 20px;
         }
 
@@ -29,31 +28,18 @@
         }
 
         h2 {
-            font-size: 1.6rem;
-            margin-bottom: 2px;
-            font-weight: 800;
+            font-weight: 700;
+            margin-bottom: 5px;
         }
 
         h5 {
-            font-size: 1.1rem;
-            margin-bottom: 10px;
             font-weight: 700;
+            color: #007bff;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            border-bottom: 2px solid #eee;
-            padding-bottom: 5px;
+            font-size: 1rem;
+            margin-bottom: 15px;
         }
 
-        p {
-            margin-bottom: 5px;
-            line-height: 1.4;
-        }
-
-        .small {
-            font-size: 0.85rem;
-        }
-
-        /* Print Config */
         @media print {
             body {
                 background: white;
@@ -68,7 +54,7 @@
                 box-shadow: none;
                 border: none;
                 padding: 0;
-                margin-bottom: 20px;
+                margin: 0;
             }
 
             .page-break {
@@ -80,7 +66,6 @@
                 color: #000;
             }
 
-            /* Kelas khusus sembunyikan NIM */
             .hide-nim-print {
                 display: none !important;
             }
@@ -88,12 +73,12 @@
 
         @media (max-width: 768px) {
             .card-box {
-                padding: 15px;
+                padding: 20px;
             }
 
             .profile-img {
-                width: 90px;
-                height: 90px;
+                width: 100px;
+                height: 100px;
             }
         }
     </style>
@@ -103,75 +88,72 @@
 
     <div class="container mt-3 mb-3 no-print">
         <div class="d-flex justify-content-between align-items-center bg-white p-3 rounded shadow-sm">
-            <div>
-                <a href="<?= base_url('dashboard') ?>" class="btn btn-secondary btn-sm rounded-pill fw-bold px-3">Dashboard</a>
-            </div>
-            <div class="d-flex align-items-center gap-3">
+            <a href="<?= base_url('dashboard') ?>" class="btn btn-secondary btn-sm rounded-pill fw-bold px-4">Dashboard</a>
+            <div class="d-flex align-items-center gap-2">
                 <div class="form-check form-switch m-0">
                     <input class="form-check-input" type="checkbox" id="toggleNim">
-                    <label class="form-check-label small" for="toggleNim">Sembunyikan NIM saat cetak</label>
+                    <label class="form-check-label small text-muted" for="toggleNim">Sembunyikan NIM saat cetak</label>
                 </div>
-                <button onclick="window.print()" class="btn btn-primary btn-sm rounded-pill fw-bold px-4"><i class="fas fa-print me-1"></i> Cetak</button>
+                <button onclick="window.print()" class="btn btn-primary btn-sm rounded-pill fw-bold px-4">Cetak PDF</button>
             </div>
         </div>
     </div>
 
     <div class="container">
         <div class="card-box">
-            <div class="row align-items-center mb-4">
-                <div class="col-md-2 text-center text-md-start">
-                    <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border profile-img" width="110" height="110">
-                </div>
-                <div class="col-md-10 text-center text-md-start">
-                    <h2><?= $cv['nama'] ?></h2>
-                    <p class="text-primary fw-bold mb-1" id="nim-container"><?= $cv['nim'] ?></p>
+            <div class="text-center mb-4">
+                <img src="<?= session()->get('foto') ?? $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border mb-3" width="100" height="100" style="object-fit: cover;">
 
-                    <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-3 small text-muted mb-2">
-                        <?php if (!empty($cv['email'])): ?><span><i class="fas fa-envelope me-1"></i> <?= $cv['email'] ?></span><?php endif; ?>
-                        <?php if (!empty($cv['no_hp'])): ?><span><i class="fas fa-phone me-1"></i> <?= $cv['no_hp'] ?></span><?php endif; ?>
-                        <?php if (!empty($cv['alamat'])): ?><span><i class="fas fa-map-marker-alt me-1"></i> <?= $cv['alamat'] ?></span><?php endif; ?>
-                    </div>
-                    <p class="small text-muted" style="max-width: 700px;"><?= $cv['deskripsi'] ?? $cv['tentang'] ?? '' ?></p>
+                <h2><?= $cv['nama'] ?></h2>
+                <p class="text-primary fw-bold mb-1" id="nim-container"><?= $cv['nim'] ?> • Mahasiswa UYM</p>
+                <p class="text-muted small mx-auto mb-2" style="max-width: 600px;"><?= $cv['deskripsi'] ?? '' ?></p>
+
+                <div class="d-flex justify-content-center gap-2 mt-2 flex-wrap small">
+                    <?php if (!empty($cv['email'])): ?><span class="badge bg-light text-dark border"><i class="fas fa-envelope me-1"></i> <?= $cv['email'] ?></span><?php endif; ?>
+                    <?php if (!empty($cv['no_hp'])): ?><span class="badge bg-light text-dark border"><i class="fas fa-phone me-1"></i> <?= $cv['no_hp'] ?></span><?php endif; ?>
+                    <?php if (!empty($cv['alamat'])): ?><span class="badge bg-light text-dark border"><i class="fas fa-map-marker-alt me-1"></i> <?= $cv['alamat'] ?></span><?php endif; ?>
                 </div>
             </div>
 
+            <hr>
+
             <div class="row">
-                <div class="col-md-7 pe-md-4">
-                    <h5 class="text-primary mt-2">Pendidikan</h5>
+                <div class="col-md-7 pe-md-4 border-end-md">
+                    <h5><i class="fas fa-graduation-cap me-2"></i> PENDIDIKAN</h5>
                     <?php if (!empty($cv['pendidikan'])): foreach ($cv['pendidikan'] as $edu): ?>
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between fw-bold">
                                     <span><?= $edu['nama_sekolah'] ?></span>
                                     <span class="small text-muted"><?= $edu['tahun_masuk'] ?> - <?= $edu['tahun_lulus'] ?></span>
                                 </div>
-                                <div class="small"><?= $edu['jenjang'] ?> <?= !empty($edu['jurusan']) ? '• ' . $edu['jurusan'] : '' ?></div>
+                                <small class="text-dark d-block"><?= $edu['jenjang'] ?> <?= !empty($edu['jurusan']) ? '• ' . $edu['jurusan'] : '' ?></small>
                             </div>
                     <?php endforeach;
-                    else: echo '<p class="small text-muted">-</p>';
+                    else: echo '<p class="text-muted small">-</p>';
                     endif; ?>
 
-                    <h5 class="text-success mt-4">Pengalaman & Organisasi</h5>
+                    <h5 class="mt-4"><i class="fas fa-briefcase me-2"></i> PENGALAMAN & ORGANISASI</h5>
                     <?php if (!empty($cv['pengalaman'])): foreach ($cv['pengalaman'] as $exp): ?>
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between fw-bold">
                                     <span><?= $exp['posisi'] ?></span>
                                     <span class="small text-muted"><?= $exp['tahun_masuk'] ?> - <?= $exp['tahun_keluar'] ?></span>
                                 </div>
-                                <div class="small fw-bold text-secondary"><?= $exp['perusahaan'] ?></div>
-                                <p class="small text-muted fst-italic">"<?= $exp['deskripsi'] ?>"</p>
+                                <small class="text-dark d-block fw-bold"><?= $exp['perusahaan'] ?></small>
+                                <p class="small text-muted fst-italic mb-0">"<?= $exp['deskripsi'] ?>"</p>
                             </div>
                     <?php endforeach;
-                    else: echo '<p class="small text-muted">-</p>';
+                    else: echo '<p class="text-muted small">-</p>';
                     endif; ?>
                 </div>
 
-                <div class="col-md-5 border-start-md ps-md-4">
-                    <h5 class="text-info mt-2">Keahlian</h5>
+                <div class="col-md-5 ps-md-4 mt-3 mt-md-0">
+                    <h5><i class="fas fa-tools me-2"></i> KEAHLIAN</h5>
                     <div class="d-flex flex-wrap gap-2 mb-4">
                         <?php if (!empty($cv['skill'])): foreach ($cv['skill'] as $s): ?>
-                                <span class="badge bg-light text-dark border px-2 py-1 fw-normal"><?= $s['nama_skill'] ?></span>
+                                <span class="badge bg-light text-dark border px-3 py-2 fw-normal"><?= $s['nama_skill'] ?></span>
                         <?php endforeach;
-                        else: echo '<p class="small text-muted">-</p>';
+                        else: echo '<p class="text-muted small">-</p>';
                         endif; ?>
                     </div>
 
@@ -184,11 +166,21 @@
         </div>
 
         <div class="card-box mt-3 page-break">
-            <h5 class="text-primary mb-3">Aktivitas & Portofolio</h5>
+            <h5 class="text-primary mb-3">AKTIVITAS & PORTOFOLIO</h5>
 
             <form action="" method="get" class="row g-2 mb-3 no-print">
-                <div class="col-9"><input type="text" name="search" class="form-control form-control-sm rounded-pill" placeholder="Cari aktivitas..." value="<?= esc($filters['search'] ?? '') ?>"></div>
-                <div class="col-3"><button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">Cari</button></div>
+                <div class="col-md-6 col-8">
+                    <input type="text" name="search" class="form-control form-control-sm rounded-pill" placeholder="🔍 Cari aktivitas..." value="<?= esc($filters['search'] ?? '') ?>">
+                </div>
+                <div class="col-md-4 col-4">
+                    <select name="filter" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                        <option value="ALL" <?= ($filters['filter'] == 'ALL') ? 'selected' : '' ?>>Semua</option>
+                        <option value="Kegiatan Pribadi" <?= ($filters['filter'] == 'Kegiatan Pribadi') ? 'selected' : '' ?>>Pribadi</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-12">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">Cari</button>
+                </div>
             </form>
 
             <div class="table-responsive">
@@ -212,15 +204,17 @@
                                     <td><?= date('d M Y, H:i', strtotime($t['waktu'])) ?></td>
                                     <td>
                                         <div class="fw-bold"><?= $t['nama'] ?></div>
-                                        <span class="badge bg-light text-dark border"><?= $t['jenis'] ?></span>
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border"><?= $t['jenis'] ?></span>
                                     </td>
                                     <td class="text-center">
                                         <?php if (!empty($t['file'])): ?>
-                                            <a href="<?= base_url('uploads/' . $t['file']) ?>" target="_blank">
-                                                <img src="<?= base_url('uploads/' . $t['file']) ?>" style="height: 40px; width: auto; border-radius: 4px; border: 1px solid #ddd;">
+                                            <a href="<?= $t['file'] ?>" target="_blank" title="Lihat Bukti">
+                                                <img src="<?= $t['file'] ?>"
+                                                    style="height: 40px; width: auto; border-radius: 4px; border: 1px solid #ddd;"
+                                                    onerror="this.style.display='none'">
                                             </a>
                                         <?php else: ?>
-                                            <span class="text-muted">-</span>
+                                            <span class="text-muted small">-</span>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -239,20 +233,21 @@
             <?php endif; ?>
         </div>
 
-        <div class="text-center small text-muted mt-4 no-print">&copy; <?= date('Y') ?> Mahasiswa UYM</div>
+        <div class="text-center small text-muted mt-4 no-print mb-5">&copy; <?= date('Y') ?> Mahasiswa UYM</div>
     </div>
 
     <script>
         const nimToggle = document.getElementById('toggleNim');
         const nimContainer = document.getElementById('nim-container');
-
-        nimToggle.addEventListener('change', function() {
-            if (this.checked) {
-                nimContainer.classList.add('hide-nim-print');
-            } else {
-                nimContainer.classList.remove('hide-nim-print');
-            }
-        });
+        if (nimToggle) {
+            nimToggle.addEventListener('change', function() {
+                if (this.checked) {
+                    nimContainer.classList.add('hide-nim-print');
+                } else {
+                    nimContainer.classList.remove('hide-nim-print');
+                }
+            });
+        }
     </script>
 </body>
 
