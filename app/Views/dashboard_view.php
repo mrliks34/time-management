@@ -94,7 +94,7 @@
         <div class="row g-4">
             <div class="col-lg-4 sticky-sidebar">
                 <div class="card-box text-center mb-4">
-                    <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border mb-3" width="100" height="100" style="object-fit: cover;">
+                    <img src="<?= session()->get('foto') ?? $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border mb-3" width="100" height="100" style="object-fit: cover;">
                     <h5 class="fw-bold mb-1"><?= $cv['nama'] ?></h5>
                     <p class="text-muted small mb-3"><?= $cv['nim'] ?> • Mahasiswa UYM</p>
                     <div class="d-grid gap-2">

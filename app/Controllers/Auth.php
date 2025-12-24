@@ -21,43 +21,56 @@ class Auth extends BaseController
         $password = $this->request->getPost('password');
 
         $apiModel = new \App\Models\ApiModel();
-        $cvModel  = new \App\Models\CvModel(); // Panggil Model Database
+        $cvModel  = new \App\Models\CvModel();
 
         // 1. Minta Token ke Kampus
         $result = $apiModel->login($nim, $password);
 
-        if (isset($result['access_token'])) {
-            $token = $result['access_token'];
+        // Pastikan key tokennya benar (sesuai API abang: 'access_token' atau 'token')
+        // Di sini saya handle dua kemungkinan biar aman
+        $token = $result['access_token'] ?? $result['token'] ?? null;
 
-            // --- LOGIKA SYNC DATA KAMPUS ---
+        if ($token) {
 
-            // A. Cek apakah user ini sudah ada di Database Lokal?
+            // --- LOGIKA SYNC DATA CANGGIH (UPDATE OTOMATIS) ---
+
+            // 2. Ambil Biodata Lengkap dari API (Pake Token tadi)
+            $profilApi = $apiModel->getBiodata($token);
+
+            // Siapkan data untuk disimpan (Mapping dari JSON API Abang ke Database Lokal)
+            $saveData = [
+                'nim'       => $nim,
+                // Pakai Null Coalescing (??) biar gak error kalau datanya kosong
+                'nama'      => $profilApi['nama'] ?? $nim,
+                'email'     => $profilApi['email'] ?? '',
+                'no_hp'     => $profilApi['hp'] ?? '',
+                'alamat'    => $profilApi['alamat'] ?? '',
+                // Ambil URL Foto yang panjang itu
+                'foto'      => $profilApi['fotoContentUrl'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($nim),
+                // Bikin deskripsi otomatis keren
+                'deskripsi' => isset($profilApi['prodi'])
+                    ? "Mahasiswa Prodi " . $profilApi['prodi'] . " di " . ($profilApi['perguruanTinggi'] ?? 'UYM')
+                    : 'Mahasiswa Universitas Yatsi Madani'
+            ];
+
+            // 3. Cek User di Database Lokal
             $cekUser = $cvModel->where('nim', $nim)->first();
 
-            if (!$cekUser) {
-                // B. Kalo BELUM ADA, kita ambil data dari Token Kampus
-                // Token JWT itu isinya ada data user, kita decode aja (gak perlu API call lagi)
-                $tokenParts = explode('.', $token);
-                $payload = json_decode(base64_decode($tokenParts[1]), true);
-
-                // Ambil Nama dari token (biasanya key-nya 'name' atau 'sub')
-                $namaAsli = $payload['name'] ?? $payload['username'] ?? $nim;
-
-                // C. Simpan ke Database Lokal (Initial Data)
-                $cvModel->save([
-                    'nim'       => $nim,
-                    'nama'      => $namaAsli,
-                    'role'      => 'Mahasiswa',
-                    'deskripsi' => 'Mahasiswa Universitas Yatsi Madani', // Default desc
-                    'foto'      => 'https://ui-avatars.com/api/?name=' . urlencode($namaAsli)
-                ]);
+            if ($cekUser) {
+                // Kalo user UDAH ADA -> UPDATE datanya (biar foto/alamat selalu baru)
+                $cvModel->update($cekUser['id'], $saveData);
+            } else {
+                // Kalo user BELUM ADA -> INSERT baru
+                $cvModel->save($saveData);
             }
-            // -------------------------------
+            // ----------------------------------------------------
 
-            // Simpan sesi
+            // 4. Simpan Sesi
             session()->set([
                 'is_logged_in' => true,
                 'nim'          => $nim,
+                'nama'         => $saveData['nama'], // Simpan nama di sesi biar gampang dipanggil
+                'foto'         => $saveData['foto'], // Simpan foto di sesi biar loading gambar cepet
                 'token_kampus' => $token
             ]);
 

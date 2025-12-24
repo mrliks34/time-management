@@ -117,4 +117,34 @@ class ApiModel
 
         return json_decode($response, true);
     }
+    // ... fungsi login & getTugas yang lama ...
+
+    // TAMBAHKAN FUNGSI INI
+    public function getBiodata($token)
+    {
+        $client = \Config\Services::curlrequest();
+        $headers = [
+            'Authorization' => 'Bearer ' . $token,
+            'Accept'        => 'application/json',
+        ];
+
+        try {
+            // GANTI URL INI DENGAN URL YANG MENGHASILKAN JSON PROFIL TADI
+            // Contoh: 'https://api.uym.ac.id/v1/mahasiswa' atau sesuai dokumentasi kampus
+            $response = $client->get('https://mahasiswa.lms.uym.ac.id/v1/mahasiswa/23050904/biodata_singkat_web', [
+                'headers' => $headers,
+                'http_errors' => false
+            ]);
+
+            $json = json_decode($response->getBody(), true);
+
+            // Cek apakah data valid (biasanya ada key 'idMahasiswa' atau 'nama')
+            if (isset($json['idMahasiswa'])) {
+                return $json;
+            }
+            return null;
+        } catch (\Exception $e) {
+            return null;
+        }
+    }
 }
