@@ -74,12 +74,14 @@ class Home extends BaseController
 
         // 3. DUMMY AKTIVITAS
         $dummyAktivitas = [];
-        for ($i = 1; $i <= 15; $i++) {
+        $aktivitasList = ['Jogging Pagi', 'Belajar Coding', 'Meeting Organisasi', 'Baca Buku', 'Desain Poster'];
+
+        for ($i = 1; $i <= 10; $i++) {
             $dummyAktivitas[] = [
-                'jenis' => ($i % 2 == 0) ? 'Tugas Kuliah' : 'Kegiatan Pribadi',
-                'nama'  => "Contoh Aktivitas Dummy Ke-$i",
+                'jenis' => 'Kegiatan Pribadi', // SEMUA PRIBADI
+                'nama'  => $aktivitasList[array_rand($aktivitasList)],
                 'waktu' => date('Y-m-d H:i', strtotime("-$i days")),
-                'keterangan' => 'Pribadi',
+                'file'  => null, // Bisa diisi URL gambar kalau mau
                 'timestamp' => time() - ($i * 86400)
             ];
         }
