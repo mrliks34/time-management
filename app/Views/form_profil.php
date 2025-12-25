@@ -44,7 +44,7 @@
 
                     <form action="<?= base_url('profil/update') ?>" method="post" enctype="multipart/form-data">
                         <div class="text-center mb-3">
-                            <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border mb-2" width="100" height="100" style="object-fit: cover;">
+                            <img src="<?= session()->get('foto') ?? $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border mb-3" width="100" height="100" style="object-fit: cover;">
                             <input type="file" name="foto_upload" class="form-control form-control-sm">
                         </div>
                         <div class="mb-2"><label class="small fw-bold">Nama Lengkap</label><input type="text" name="nama" class="form-control form-control-sm" value="<?= $cv['nama'] ?>"></div>

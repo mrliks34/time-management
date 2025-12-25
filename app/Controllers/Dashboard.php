@@ -152,7 +152,13 @@ class Dashboard extends BaseController
         if (!empty($raw_tugas)) {
             foreach ($raw_tugas as $t) {
                 $time = isset($t['waktu_selesai']) ? strtotime($t['waktu_selesai']) : 0;
-                if ($time < $sekarang && $time > 0) continue;
+                // if ($time < $sekarang && $time > 0) continue;
+
+                if ($time < $sekarang && $time > 0) {
+                    if (date('Y-m', $time) !== date('Y-m', $sekarang)) {
+                        continue; // Skip kalau bulan lalu
+                    }
+                }
 
                 $is_done = (bool)((isset($t['jumlah_pengumpulan']) && $t['jumlah_pengumpulan'] > 0));
 
