@@ -77,9 +77,17 @@
             stroke: #fff;
         }
 
-        @media (max-width: 768px) {
-            .main-wrapper {
-                margin-top: 10px;
+        @media (max-width: 1024px) {
+            .sticky-sidebar {
+                position: relative !important;
+                top: 0 !important;
+                margin-bottom: 20px;
+                z-index: 1;
+
+            }
+
+            .card-box {
+                margin-bottom: 15px;
             }
 
             .col-lg-4 {
@@ -199,108 +207,263 @@
     </div>
 
     <script>
-        let totalWeekly = <?= $stats['total_week'] ?>;
-        let doneWeekly = <?= $stats['done_week'] ?>;
+        // Variable Global
+        let currentStats = {
+            total: 0,
+            done: 0
+        };
+        let weeklyChartInstance = null;
+        let currentPage = 1;
 
-        // INIT BAR CHART
-        const ctx = document.getElementById('weeklyChart').getContext('2d');
-        let weeklyChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
-                datasets: [{
-                    label: 'Tugas',
-                    data: <?= json_encode($dailyStats ?? []) ?>,
-                    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-                    borderRadius: 4,
-                    barThickness: 10
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false
-                    }
+        document.addEventListener("DOMContentLoaded", function() {
+            // 1. Init Chart (Kosong dulu)
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            weeklyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+                    datasets: [{
+                        label: 'Selesai',
+                        data: [0, 0, 0, 0, 0, 0, 0], // Nanti diisi loadData
+                        backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                        borderRadius: 4,
+                        barThickness: 10
+                    }]
                 },
-                scales: {
-                    x: {
-                        ticks: {
-                            color: '#fff',
-                            font: {
-                                size: 9
-                            }
-                        },
-                        grid: {
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
                             display: false
                         }
                     },
-                    y: {
-                        display: false
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#fff',
+                                font: {
+                                    size: 9
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            display: true,
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#fff',
+                                stepSize: 1
+                            },
+                            grid: {
+                                color: 'rgba(255,255,255,0.1)'
+                            }
+                        }
                     }
                 }
-            }
+            });
+
+            // 2. Load Data Pertama Kali
+            loadData(1);
         });
 
         async function loadData(page = 1) {
-            const search = document.getElementById('inputSearch').value;
-            const filter = document.getElementById('inputFilter').value;
-            const sort = document.getElementById('inputSort').value;
-            document.getElementById('taskListArea').style.opacity = '0.5';
+            currentPage = page;
+            const listArea = document.getElementById('taskListArea');
+            if (listArea) listArea.style.opacity = '0.5';
 
             try {
+                const search = document.getElementById('inputSearch').value;
+                const filter = document.getElementById('inputFilter').value;
+                const sort = document.getElementById('inputSort').value;
+
+                // Fetch ke Dashboard Controller
                 const res = await fetch(`<?= base_url('dashboard/load_data') ?>?page=${page}&search=${search}&filter=${filter}&sort=${sort}`);
                 const data = await res.json();
 
+                // Render UI
                 renderTaskList(data.tugas);
                 renderPagination(data.pager);
-                totalWeekly = data.stats.total_week;
-                doneWeekly = data.stats.done_week;
-                renderChart();
 
-                // Update Bar Chart
-                weeklyChart.data.datasets[0].data = data.dailyStats;
-                weeklyChart.update();
+                // Simpan Stats ke Global (buat update manual nanti)
+                currentStats.total = data.stats.total_week;
+                currentStats.done = data.stats.done_week;
+
+                // Update Grafik dari Data Server
+                updateProgressUI(data.stats.persen);
+                if (weeklyChartInstance) {
+                    weeklyChartInstance.data.datasets[0].data = data.dailyStats;
+                    weeklyChartInstance.update();
+                }
 
             } catch (e) {
-                console.error(e);
+                console.error("Error loading data:", e);
             }
-            document.getElementById('taskListArea').style.opacity = '1';
+            if (listArea) listArea.style.opacity = '1';
         }
 
+        // --- FUNGSI KLIK CHECKBOX (INSTANT UPDATE) ---
+        function toggleTask(checkbox, id) {
+            const card = checkbox.closest('.task-item');
+            const title = card.querySelector('h6');
+
+            // Elemen label tanggal selesai
+            let labelDate = card.querySelector('.finished-label');
+            if (!labelDate) {
+                const divWrapper = card.querySelector('.flex-grow-1');
+                labelDate = document.createElement('small');
+                labelDate.className = 'finished-label d-block text-success fst-italic mt-1';
+                labelDate.style.fontSize = '0.75rem';
+                divWrapper.appendChild(labelDate);
+            }
+
+            const isChecked = checkbox.checked;
+
+            // 1. UPDATE VISUAL KARTU & HITUNG CHART (Optimistic UI)
+            // Hitung Hari Ini (0-6) -> JS: 0=Minggu, 1=Senin...
+            const jsDay = new Date().getDay();
+            // Convert ke Chart Index kita (0=Senin, 6=Minggu)
+            const chartIndex = (jsDay === 0) ? 6 : jsDay - 1;
+
+            if (isChecked) {
+                // A. Tampilan Checked
+                card.style.opacity = '0.5';
+                card.style.background = '#f9f9f9';
+                title.classList.add('text-decoration-line-through', 'text-muted');
+                title.classList.remove('text-dark');
+
+                // B. Tambah Stats & Chart
+                currentStats.done++;
+                if (weeklyChartInstance) {
+                    weeklyChartInstance.data.datasets[0].data[chartIndex]++;
+                    weeklyChartInstance.update();
+                }
+            } else {
+                // A. Tampilan Unchecked
+                card.style.opacity = '1';
+                card.style.background = '#fff';
+                title.classList.remove('text-decoration-line-through', 'text-muted');
+                title.classList.add('text-dark');
+                labelDate.innerText = ''; // Hapus label tanggal
+
+                // B. Kurang Stats & Chart
+                currentStats.done--;
+                if (weeklyChartInstance) {
+                    // Cegah minus
+                    if (weeklyChartInstance.data.datasets[0].data[chartIndex] > 0) {
+                        weeklyChartInstance.data.datasets[0].data[chartIndex]--;
+                        weeklyChartInstance.update();
+                    }
+                }
+            }
+
+            // 2. UPDATE DONUT PERSEN
+            if (currentStats.done < 0) currentStats.done = 0;
+            if (currentStats.done > currentStats.total) currentStats.done = currentStats.total;
+
+            let newPercent = 0;
+            if (currentStats.total > 0) {
+                newPercent = Math.round((currentStats.done / currentStats.total) * 100);
+            }
+            updateProgressUI(newPercent);
+
+            // 3. KIRIM KE SERVER (DI BACKGROUND)
+            fetch(`<?= base_url('aktivitas/toggle/') ?>/${id}`)
+                .then(res => res.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        // Jika sukses checked, tampilkan label tanggal dari server
+                        if (isChecked && res.finished_at_label) {
+                            labelDate.innerText = "✓ " + res.finished_at_label;
+                        }
+                    } else {
+                        // Jika error, kembalikan tampilan
+                        checkbox.checked = !isChecked;
+                        alert("Gagal update: " + (res.message || 'Unknown error'));
+                        loadData(currentPage); // Reload biar sinkron
+                    }
+                })
+                .catch(err => console.error(err));
+        }
+
+        function updateProgressUI(persen) {
+            const text = document.getElementById('progressText');
+            const circle = document.getElementById('progressCircle');
+            if (text) text.innerText = persen + "%";
+            if (circle) circle.setAttribute('stroke-dasharray', persen + ", 100");
+        }
+
+        // --- RENDER LIST ---
         function renderTaskList(tugas) {
             const container = document.getElementById('taskListArea');
-            if (tugas.length === 0) {
+            if (!tugas || tugas.length === 0) {
                 container.innerHTML = `<div class="text-center py-5 text-muted"><i class="fas fa-search mb-3 opacity-25" style="font-size: 3rem;"></i><br>Tidak ada tugas.</div>`;
                 return;
             }
+
             let html = '';
             tugas.forEach(t => {
-                const badgeColor = (t.jenis === 'API') ? 'text-danger bg-danger bg-opacity-10' : 'text-primary bg-primary bg-opacity-10';
-                const dateStr = new Date(t.waktu).toLocaleDateString('id-ID', {
+                const isApi = (t.jenis === 'API');
+                const badgeColor = isApi ? 'text-danger bg-danger bg-opacity-10' : 'text-primary bg-primary bg-opacity-10';
+                const badgeLabel = isApi ? 'Kampus' : 'Pribadi';
+
+                // Format Tanggal Deadline
+                const d = new Date(t.waktu);
+                const dateStr = d.toLocaleDateString('id-ID', {
                     day: '2-digit',
-                    month: 'short',
-                    year: 'numeric'
-                }) + ', ' + new Date(t.waktu).toLocaleTimeString('id-ID', {
+                    month: 'short'
+                }) + ', ' + d.toLocaleTimeString('id-ID', {
                     hour: '2-digit',
                     minute: '2-digit'
                 });
-                let btns = '';
-                if (t.jenis === 'MANUAL') {
-                    btns = `${t.file_bukti ? `<a href="${t.file_bukti}" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1"><i class="fas fa-image"></i></a>` : ''} <a href="<?= base_url('aktivitas/edit/') ?>/${t.id}" class="text-warning btn btn-sm btn-light border py-0 px-1"><i class="fas fa-pen"></i></a> <a href="<?= base_url('aktivitas/delete/') ?>/${t.id}" class="text-danger btn btn-sm btn-light border py-0 px-1" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>`;
+
+                // Format Tanggal Selesai (Jika ada finished_at)
+                let finishedLabel = '';
+                if (t.is_done && t.finished_at) {
+                    const f = new Date(t.finished_at);
+                    const fStr = f.toLocaleDateString('id-ID', {
+                        weekday: 'long',
+                        day: '2-digit',
+                        month: 'short'
+                    }) + ' ' + f.toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    finishedLabel = `<small class="finished-label d-block text-success fst-italic mt-1" style="font-size: 0.75rem;">✓ Selesai: ${fStr}</small>`;
+                } else if (t.is_done) {
+                    // Fallback elemen kosong biar JS gak bingung
+                    finishedLabel = `<small class="finished-label d-block text-success fst-italic mt-1" style="font-size: 0.75rem;"></small>`;
                 }
+
                 const opacity = t.is_done ? '0.5' : '1';
                 const decor = t.is_done ? 'text-decoration-line-through text-muted' : 'text-dark';
                 const bg = t.is_done ? '#f9f9f9' : '#fff';
-                html += `<div class="task-card d-flex align-items-center task-item mb-3" style="opacity: ${opacity}; background: ${bg};" data-id="${t.id}" data-jenis="${t.jenis}">
-                            <div class="me-3"><input class="form-check-input task-checkbox" type="checkbox" onchange="updateChartClient(this)" ${t.is_done ? 'checked' : ''} ${t.jenis === 'API' ? 'disabled' : ''}></div>
-                            <div class="flex-grow-1" style="min-width: 0;">
-                                <h6 class="fw-bold mb-1 text-truncate ${decor}">${t.judul}</h6>
-                                <small class="text-muted fw-bold text-truncate d-block"><span class="badge ${badgeColor} me-1" style="font-size: 0.7rem;">${t.jenis === 'API' ? 'Kampus' : 'Pribadi'}</span> ${t.matkul}</small>
-                            </div>
-                            <div class="text-end ms-2 d-flex align-items-center gap-2"><span class="small text-muted fw-bold">${dateStr}</span>${btns}</div>
-                        </div>`;
+
+                let btns = '';
+                if (!isApi) {
+                    const imgBtn = t.file_bukti ? `<a href="${t.file_bukti}" target="_blank" class="text-info btn btn-sm btn-light border py-0 px-1 me-1"><i class="fas fa-image"></i></a>` : '';
+                    btns = `${imgBtn}<a href="<?= base_url('aktivitas/edit/') ?>/${t.id}" class="text-warning btn btn-sm btn-light border py-0 px-1 me-1"><i class="fas fa-pen"></i></a><a href="<?= base_url('aktivitas/delete/') ?>/${t.id}" class="text-danger btn btn-sm btn-light border py-0 px-1" onclick="return confirm('Hapus?')"><i class="fas fa-trash"></i></a>`;
+                }
+
+                html += `
+                <div class="task-card d-flex align-items-center task-item mb-3" style="opacity: ${opacity}; background: ${bg};" data-id="${t.id}">
+                    <div class="me-3">
+                        <input class="form-check-input task-checkbox" type="checkbox" onchange="toggleTask(this, ${t.id})" ${t.is_done ? 'checked' : ''} ${isApi ? 'disabled' : ''}>
+                    </div>
+                    <div class="flex-grow-1" style="min-width: 0;">
+                        <h6 class="fw-bold mb-1 text-truncate ${decor}">${t.judul}</h6>
+                        <small class="text-muted fw-bold text-truncate d-block">
+                            <span class="badge ${badgeColor} me-1" style="font-size: 0.7rem;">${badgeLabel}</span> ${t.matkul}
+                        </small>
+                        ${finishedLabel}
+                    </div>
+                    <div class="text-end ms-2 d-flex align-items-center gap-2">
+                        <span class="small text-muted fw-bold">${dateStr}</span>
+                        ${btns}
+                    </div>
+                </div>`;
             });
             container.innerHTML = html;
         }
@@ -314,40 +477,7 @@
             }
         }
 
-        function renderChart() {
-            let p = 0;
-            if (totalWeekly > 0) p = Math.round((doneWeekly / totalWeekly) * 100);
-            if (p > 100) p = 100;
-            if (p < 0) p = 0;
-            document.getElementById('progressText').innerText = p + "%";
-            document.getElementById('progressCircle').setAttribute('stroke-dasharray', p + ", 100");
-        }
-
-        async function updateChartClient(checkbox) {
-            const item = checkbox.closest('.task-item');
-            const id = item.getAttribute('data-id');
-            const jenis = item.getAttribute('data-jenis');
-            if (checkbox.checked) {
-                doneWeekly++;
-                item.style.opacity = '0.5';
-                item.style.background = '#f9f9f9';
-                item.querySelector('h6').className = 'fw-bold mb-1 text-truncate text-decoration-line-through text-muted';
-            } else {
-                doneWeekly--;
-                item.style.opacity = '1';
-                item.style.background = '#fff';
-                item.querySelector('h6').className = 'fw-bold mb-1 text-truncate text-dark';
-            }
-            renderChart();
-            if (jenis === 'MANUAL') {
-                try {
-                    await fetch(`<?= base_url('aktivitas/toggle/') ?>/${id}`);
-                } catch (e) {
-                    console.error(e);
-                }
-            }
-        }
-
+        // Listener Filter
         document.getElementById('inputSearch').addEventListener('keyup', () => loadData(1));
         document.getElementById('inputFilter').addEventListener('change', () => loadData(1));
         document.getElementById('inputSort').addEventListener('change', () => loadData(1));

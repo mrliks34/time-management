@@ -131,20 +131,41 @@ class Aktivitas extends BaseController
     // --- FITUR BARU: AUTO-SAVE CHECKLIST ---
     public function toggle_status($id)
     {
-        // 1. Cek Data
-        $model = new \App\Models\AktivitasModel();
+        // 1. Set Timezone Asia/Jakarta (Wajib biar jamnya bener)
+        date_default_timezone_set('Asia/Jakarta');
+
+        $model = new AktivitasModel();
         $tugas = $model->find($id);
 
         if (!$tugas) {
-            return $this->response->setJSON(['success' => false, 'message' => 'Tugas tidak ditemukan']);
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Tugas tidak ditemukan']);
         }
 
-        // 2. Balik Statusnya (Kalau 1 jadi 0, Kalau 0 jadi 1)
-        $newStatus = ($tugas['is_done'] == 1) ? 0 : 1;
+        // 2. Tentukan Status Baru & Waktu Selesai
+        // Kalau sekarang 1 (Done), berarti mau di-undo jadi 0 (Not Done) -> Waktu hapus
+        // Kalau sekarang 0, berarti mau jadi 1 -> Catat waktu SEKARANG
+        $isNowDone = ($tugas['is_done'] == 1) ? 0 : 1;
+        $waktuSelesai = ($isNowDone == 1) ? date('Y-m-d H:i:s') : null;
 
-        // 3. Simpan ke Database
-        $model->update($id, ['is_done' => $newStatus]);
+        // 3. Update Database
+        $model->update($id, [
+            'is_done' => $isNowDone,
+            'finished_at' => $waktuSelesai
+        ]);
 
-        return $this->response->setJSON(['success' => true, 'new_status' => $newStatus]);
+        // 4. Siapkan Label Tanggal Cantik (Format: Kamis, 25 Des 14:00)
+        $labelTanggal = "";
+        if ($isNowDone && $waktuSelesai) {
+            $time = strtotime($waktuSelesai);
+            $hariIndo = ['Sunday' => 'Minggu', 'Monday' => 'Senin', 'Tuesday' => 'Selasa', 'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu'];
+            $hari = $hariIndo[date('l', $time)];
+            $labelTanggal = "Selesai: " . $hari . ", " . date('d M H:i', $time);
+        }
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'new_status' => $isNowDone,
+            'finished_at_label' => $labelTanggal // Kirim label ini ke JS
+        ]);
     }
 }

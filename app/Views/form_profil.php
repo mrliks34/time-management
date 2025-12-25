@@ -21,7 +21,6 @@
             margin-bottom: 25px;
         }
 
-        /* Biar tombol aksi rapi */
         .action-btn {
             width: 32px;
             height: 32px;
@@ -45,7 +44,7 @@
 
                     <form action="<?= base_url('profil/update') ?>" method="post" enctype="multipart/form-data">
                         <div class="text-center mb-3">
-                            <img src="<?= session()->get('foto') ?? $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border mb-3" width="100" height="100" style="object-fit: cover;">
+                            <img src="<?= $cv['foto'] ?? 'https://ui-avatars.com/api/?name=' . urlencode($cv['nama']) ?>" class="rounded-circle border mb-2" width="100" height="100" style="object-fit: cover;">
                             <input type="file" name="foto_upload" class="form-control form-control-sm">
                         </div>
                         <div class="mb-2"><label class="small fw-bold">Nama Lengkap</label><input type="text" name="nama" class="form-control form-control-sm" value="<?= $cv['nama'] ?>"></div>
@@ -64,15 +63,19 @@
                     <h5 class="fw-bold mb-3 border-bottom pb-2">🎓 Pendidikan</h5>
                     <?php foreach ($pendidikan as $edu): ?>
                         <div class="d-flex justify-content-between align-items-center mb-2 p-3 border rounded bg-light">
-                            <div>
+                            <div style="width: 85%;">
                                 <span class="badge bg-secondary me-1"><?= $edu['jenjang'] ?></span>
                                 <strong><?= $edu['nama_sekolah'] ?></strong>
                                 <div class="small text-muted"><?= $edu['jurusan'] ?> • <?= $edu['tahun_masuk'] ?> - <?= $edu['tahun_lulus'] ?></div>
+                                <?php if (!empty($edu['deskripsi'])): ?>
+                                    <p class="small text-primary fst-italic mb-0 mt-1">"<?= $edu['deskripsi'] ?>"</p>
+                                <?php endif; ?>
                             </div>
                             <div>
                                 <button onclick="editPendidikan(
                                     '<?= $edu['id'] ?>', '<?= $edu['jenjang'] ?>', '<?= esc($edu['nama_sekolah']) ?>', 
-                                    '<?= esc($edu['jurusan']) ?>', '<?= $edu['tahun_masuk'] ?>', '<?= $edu['tahun_lulus'] ?>'
+                                    '<?= esc($edu['jurusan']) ?>', '<?= $edu['tahun_masuk'] ?>', '<?= $edu['tahun_lulus'] ?>',
+                                    '<?= esc($edu['deskripsi'] ?? '') ?>'
                                 )" class="btn btn-sm btn-warning action-btn text-white me-1"><i class="fas fa-pencil-alt small"></i></button>
 
                                 <a href="<?= base_url('profil/delete_pendidikan/' . $edu['id']) ?>" class="btn btn-sm btn-danger action-btn" onclick="return confirm('Hapus?')"><i class="fas fa-trash small"></i></a>
@@ -87,9 +90,7 @@
                         <div class="col-md-2">
                             <select name="jenjang" id="jenjang" class="form-select form-select-sm" required>
                                 <option value="" disabled selected>Jenjang</option>
-                                <?php foreach (['SD', 'SMP', 'SMA', 'SMK', 'D3', 'S1', 'S2', 'S3'] as $j): ?>
-                                    <option value="<?= $j ?>"><?= $j ?></option>
-                                <?php endforeach; ?>
+                                <?php foreach (['SD', 'SMP', 'SMA', 'SMK', 'D3', 'S1', 'S2', 'S3'] as $j): ?><option value="<?= $j ?>"><?= $j ?></option><?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-md-4"><input type="text" name="nama_sekolah" id="nama_sekolah" class="form-control form-control-sm" placeholder="Nama Sekolah/Kampus" required></div>
@@ -100,6 +101,9 @@
                                 <span class="input-group-text">-</span>
                                 <input type="text" name="tahun_lulus" id="tahun_lulus" class="form-control" placeholder="Lulus">
                             </div>
+                        </div>
+                        <div class="col-12">
+                            <textarea name="deskripsi" id="deskripsi_edu" class="form-control form-control-sm" rows="2" placeholder="Deskripsi: Prestasi, Judul Skripsi, Organisasi Sekolah..."></textarea>
                         </div>
                         <div class="col-12 text-end">
                             <button type="button" onclick="resetPendidikan()" class="btn btn-sm btn-light me-1">Batal</button>
@@ -131,8 +135,7 @@
                     <form action="<?= base_url('profil/save_pengalaman') ?>" method="post" class="mt-4 row g-2 p-3 border border-success border-opacity-25 rounded bg-success bg-opacity-10">
                         <input type="hidden" name="id_pengalaman" id="id_pengalaman">
                         <div class="col-12"><small class="fw-bold text-success" id="judul-form-pengalaman">Tambah Pengalaman / Organisasi</small></div>
-
-                        <div class="col-md-6"><input type="text" name="posisi" id="posisi" class="form-control form-control-sm" placeholder="Posisi / Jabatan (Ex: Ketua BEM / Staff IT)" required></div>
+                        <div class="col-md-6"><input type="text" name="posisi" id="posisi" class="form-control form-control-sm" placeholder="Posisi / Jabatan" required></div>
                         <div class="col-md-6"><input type="text" name="perusahaan" id="perusahaan" class="form-control form-control-sm" placeholder="Perusahaan / Nama Organisasi" required></div>
                         <div class="col-md-4">
                             <div class="input-group input-group-sm">
@@ -169,14 +172,15 @@
     </div>
 
     <script>
-        // PENDIDIKAN
-        function editPendidikan(id, jenjang, nama, jurusan, masuk, lulus) {
+        // EDIT PENDIDIKAN (Sekarang handle deskripsi)
+        function editPendidikan(id, jenjang, nama, jurusan, masuk, lulus, deskripsi) {
             document.getElementById('id_pendidikan').value = id;
             document.getElementById('jenjang').value = jenjang;
             document.getElementById('nama_sekolah').value = nama;
             document.getElementById('jurusan').value = jurusan;
             document.getElementById('tahun_masuk').value = masuk;
             document.getElementById('tahun_lulus').value = lulus;
+            document.getElementById('deskripsi_edu').value = deskripsi; // MASUKIN DESKRIPSI
             document.getElementById('judul-form-pendidikan').innerText = "Edit Data Pendidikan";
             document.getElementById('nama_sekolah').focus();
         }
@@ -187,7 +191,6 @@
             document.getElementById('judul-form-pendidikan').innerText = "Tambah Pendidikan Baru";
         }
 
-        // PENGALAMAN
         function editPengalaman(id, posisi, perusahaan, masuk, keluar, desk) {
             document.getElementById('id_pengalaman').value = id;
             document.getElementById('posisi').value = posisi;
